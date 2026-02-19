@@ -1,7 +1,379 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
+import { Search, Music, X, Headphones, Zap, Moon, Brain } from "lucide-react";
+
+type Track = {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  album_art_url: string;
+  preview_url: string | null;
+  spotify_url: string;
+};
+
+type SelectedSong = {
+  spotify_track_id: string;
+  title: string;
+  artist: string;
+  album_art_url: string;
+  preview_url: string | null;
+  spotify_url: string;
+};
+
+type CircleSong = {
+  member_name: string;
+  title: string | null;
+  artist: string | null;
+  album_art_url: string | null;
+  spotify_url: string | null;
+};
+
+const PLAYLISTS = [
+  {
+    label: "calm",
+    icon: Headphones,
+    gradient: "from-blue/80 to-blue",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DWZd79rJ6a7lp",
+  },
+  {
+    label: "energy",
+    icon: Zap,
+    gradient: "from-amber/80 to-amber",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP",
+  },
+  {
+    label: "sleep",
+    icon: Moon,
+    gradient: "from-navy/80 to-navy",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DWZd79rJ6a7lp",
+  },
+  {
+    label: "focus",
+    icon: Brain,
+    gradient: "from-green/80 to-green",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ",
+  },
+] as const;
+
 export default function MusicPage() {
+  const [selectedSong, setSelectedSong] = useState<SelectedSong | null>(null);
+  const [circleSongs, setCircleSongs] = useState<CircleSong[]>([]);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Track[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [showSearch, setShowSearch] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+
+  // load existing song + circle songs
+  useEffect(() => {
+    async function load() {
+      const [songRes, circleRes] = await Promise.all([
+        fetch("/api/song/today").then((r) => r.json()),
+        fetch("/api/song/circle").then((r) => r.json()),
+      ]);
+
+      if (songRes.song) {
+        setSelectedSong({
+          spotify_track_id: songRes.song.spotify_track_id,
+          title: songRes.song.title,
+          artist: songRes.song.artist,
+          album_art_url: songRes.song.album_art_url,
+          preview_url: songRes.song.preview_url,
+          spotify_url: songRes.song.spotify_url,
+        });
+        setShowSearch(false);
+      }
+
+      if (circleRes.songs) {
+        setCircleSongs(circleRes.songs);
+      }
+
+      setLoading(false);
+    }
+
+    load();
+  }, []);
+
+  // debounced search
+  const handleSearch = useCallback((value: string) => {
+    setQuery(value);
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    if (!value.trim()) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+
+    setSearching(true);
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/spotify/search?q=${encodeURIComponent(value.trim())}`
+        );
+        const data = await res.json();
+        setResults(data.tracks || []);
+      } catch {
+        setResults([]);
+      }
+      setSearching(false);
+    }, 300);
+  }, []);
+
+  async function selectTrack(track: Track) {
+    const song: SelectedSong = {
+      spotify_track_id: track.id,
+      title: track.title,
+      artist: track.artist,
+      album_art_url: track.album_art_url,
+      preview_url: track.preview_url,
+      spotify_url: track.spotify_url,
+    };
+
+    setSelectedSong(song);
+    setShowSearch(false);
+    setQuery("");
+    setResults([]);
+
+    // save to DB
+    await fetch("/api/song", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(song),
+    });
+  }
+
+  if (loading) {
+    return (
+      <div className="p-section-gap space-y-4">
+        <div className="skeleton h-8 w-24" />
+        <div className="skeleton h-12 w-full" />
+        <div className="skeleton h-24 w-full" />
+        <div className="skeleton h-6 w-32 mt-4" />
+        <div className="skeleton h-16 w-full" />
+        <div className="skeleton h-16 w-full" />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <p className="text-navy text-lg">music — coming soon</p>
+    <div className="p-section-gap">
+      {/* header */}
+      <h1 className="text-2xl font-bold text-navy">music</h1>
+
+      {/* your song today */}
+      <div className="mt-section-gap">
+        <p className="text-navy text-base font-medium mb-3">your song today</p>
+
+        {/* selected song card */}
+        {selectedSong && !showSearch && (
+          <div className="bg-white rounded-xl shadow-sm p-card-padding flex items-center gap-4">
+            <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-light-gray">
+              {selectedSong.album_art_url && (
+                <Image
+                  src={selectedSong.album_art_url}
+                  alt={selectedSong.title}
+                  fill
+                  className="object-cover"
+                  sizes="80px"
+                />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-navy font-medium truncate">
+                {selectedSong.title}
+              </p>
+              <p className="text-gray text-sm truncate">
+                {selectedSong.artist}
+              </p>
+              <button
+                onClick={() => setShowSearch(true)}
+                className="text-blue text-xs mt-2 transition-colors hover:text-blue/80"
+              >
+                change
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* search */}
+        {showSearch && (
+          <div>
+            <div className="relative">
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray"
+              />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => handleSearch(e.target.value)}
+                placeholder="what song matches how you feel?"
+                autoFocus
+                className="w-full bg-white border border-gray/20 rounded-lg pl-10 pr-10 py-3 text-sm text-navy placeholder:text-gray/50 focus:outline-none focus:border-blue transition-colors"
+              />
+              {query && (
+                <button
+                  onClick={() => {
+                    setQuery("");
+                    setResults([]);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray/50 hover:text-gray transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            {/* search results */}
+            {searching && (
+              <div className="mt-2 space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-3 p-2">
+                    <div className="skeleton w-12 h-12 rounded-lg flex-shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="skeleton h-4 w-3/4" />
+                      <div className="skeleton h-3 w-1/2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!searching && results.length > 0 && (
+              <div className="mt-2 bg-white rounded-xl shadow-sm overflow-hidden">
+                {results.map((track) => (
+                  <button
+                    key={track.id}
+                    onClick={() => selectTrack(track)}
+                    className="w-full flex items-center gap-3 p-3 hover:bg-light-gray transition-colors text-left border-b border-light-gray last:border-b-0"
+                  >
+                    <div className="relative w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden bg-light-gray">
+                      {track.album_art_url && (
+                        <Image
+                          src={track.album_art_url}
+                          alt={track.album}
+                          fill
+                          className="object-cover"
+                          sizes="48px"
+                        />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-navy text-sm font-medium truncate">
+                        {track.title}
+                      </p>
+                      <p className="text-gray text-xs truncate">
+                        {track.artist}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* back to selected if exists */}
+            {selectedSong && (
+              <button
+                onClick={() => setShowSearch(false)}
+                className="mt-3 text-gray text-xs hover:text-navy transition-colors"
+              >
+                cancel
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* circle songs */}
+      <div className="mt-section-gap">
+        <p className="text-navy text-base font-medium mb-3">your circle</p>
+
+        {circleSongs.length === 0 ? (
+          <p className="text-gray text-sm">
+            add people to your circle to see their songs
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {circleSongs.map((member, i) => (
+              <div key={i}>
+                {member.title ? (
+                  <a
+                    href={member.spotify_url || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-white rounded-xl shadow-sm p-3 flex items-center gap-3 transition-colors hover:bg-light-gray block"
+                  >
+                    <div className="relative w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden bg-light-gray">
+                      {member.album_art_url && (
+                        <Image
+                          src={member.album_art_url}
+                          alt={member.title}
+                          fill
+                          className="object-cover"
+                          sizes="48px"
+                        />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-gray text-xs">{member.member_name}</p>
+                      <p className="text-navy text-sm font-medium truncate">
+                        {member.title}
+                      </p>
+                      <p className="text-gray text-xs truncate">
+                        {member.artist}
+                      </p>
+                    </div>
+                  </a>
+                ) : (
+                  <div className="bg-white rounded-xl shadow-sm p-3 flex items-center gap-3">
+                    <div className="w-12 h-12 flex-shrink-0 rounded-lg bg-light-gray flex items-center justify-center">
+                      <Music size={18} className="text-gray/40" />
+                    </div>
+                    <p className="text-gray text-sm">
+                      {member.member_name} hasn&apos;t shared yet today
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* mood playlists */}
+      <div className="mt-section-gap">
+        <p className="text-navy text-base font-medium mb-3">
+          playlists for you
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {PLAYLISTS.map((pl) => {
+            const Icon = pl.icon;
+            return (
+              <a
+                key={pl.label}
+                href={pl.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`h-[120px] rounded-xl bg-gradient-to-br ${pl.gradient} flex flex-col items-center justify-center gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]`}
+              >
+                <Icon size={28} className="text-white" />
+                <span className="text-white text-sm font-medium">
+                  {pl.label}
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
