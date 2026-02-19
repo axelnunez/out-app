@@ -22,6 +22,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [fade, setFade] = useState(true);
+  const [alreadyAuthed, setAlreadyAuthed] = useState(false);
 
   // form state
   const [displayName, setDisplayName] = useState("");
@@ -36,12 +37,27 @@ export default function OnboardingPage() {
   const [studentDetected, setStudentDetected] = useState(false);
 
   // step transition
-  const goTo = useCallback((next: number) => {
-    setFade(false);
-    setTimeout(() => {
-      setStep(next);
-      setFade(true);
-    }, 200);
+  const goTo = useCallback(
+    (next: number) => {
+      // if user is already authenticated, skip step 7 (auth step)
+      const target = next === 7 && alreadyAuthed ? 8 : next;
+      setFade(false);
+      setTimeout(() => {
+        setStep(target);
+        setFade(true);
+      }, 200);
+    },
+    [alreadyAuthed]
+  );
+
+  // check if user is already authenticated (came from root page sign-in)
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setAlreadyAuthed(true);
+      }
+    });
   }, []);
 
   // step 1: auto-advance after 2 seconds
@@ -85,7 +101,7 @@ export default function OnboardingPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding?step=8`,
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
@@ -103,7 +119,7 @@ export default function OnboardingPage() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/onboarding?step=8`,
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
   }
@@ -347,7 +363,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* step 7: auth */}
+        {/* step 7: auth (skipped if user already signed in from root page) */}
         {step === 7 && (
           <div className="w-full max-w-sm text-center">
             <h2 className="text-white text-2xl mb-8">save your progress</h2>
