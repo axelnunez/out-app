@@ -100,6 +100,7 @@ export async function GET() {
         is_pro: profile.is_pro,
         is_student: profile.is_student,
         invite_codes_remaining: profile.invite_codes_remaining,
+        gift_months_available: profile.gift_months_available,
         consecutive_checkins: profile.consecutive_checkins,
       },
       circle: circle || [],

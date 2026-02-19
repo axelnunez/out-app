@@ -43,16 +43,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // create user row (use service role to bypass RLS for unauthenticated users)
+    // create user row
     const userId = user?.id || undefined;
 
     if (userId) {
+      // check if .edu email — grant student/pro status
+      const userEmail = user?.email || "";
+      const isStudent = userEmail.toLowerCase().endsWith(".edu");
+
       await admin.from("users").upsert({
         id: userId,
-        email: user?.email || null,
+        email: userEmail || null,
         display_name: display_name || null,
         checkin_time: checkin_time || "08:00",
         invited_by: invitedBy,
+        is_student: isStudent,
+        is_pro: isStudent, // students get pro free
       });
 
       // save inner circle entries
@@ -67,6 +73,8 @@ export async function POST(request: NextRequest) {
 
         await admin.from("inner_circle").insert(circleRows);
       }
+
+      return NextResponse.json({ success: true, is_student: isStudent });
     }
 
     return NextResponse.json({ success: true });

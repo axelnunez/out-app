@@ -28,6 +28,7 @@ type Profile = {
   is_pro: boolean;
   is_student: boolean;
   invite_codes_remaining: number;
+  gift_months_available: number;
   consecutive_checkins: number;
 };
 
@@ -465,6 +466,18 @@ export default function SettingsPage() {
             </div>
           )}
         </div>
+
+        {profile && profile.gift_months_available > 0 && (
+          <div className="bg-amber/10 rounded-xl p-card-padding mt-3">
+            <p className="text-navy text-sm font-medium">
+              you have {profile.gift_months_available} free month
+              {profile.gift_months_available !== 1 ? "s" : ""} to gift
+            </p>
+            <p className="text-gray text-xs mt-1">
+              earned from your 30-day streak. share with someone who needs it.
+            </p>
+          </div>
+        )}
       </section>
 
       <Divider />

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
+import { subscribeToPush } from "@/lib/push-notifications";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 
 const TOTAL_STEPS = 8;
@@ -32,6 +33,7 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
+  const [studentDetected, setStudentDetected] = useState(false);
 
   // step transition
   const goTo = useCallback((next: number) => {
@@ -110,7 +112,7 @@ export default function OnboardingPage() {
   async function handleComplete() {
     const inviteCode = sessionStorage.getItem("invite_code");
 
-    await fetch("/api/onboarding/complete", {
+    const res = await fetch("/api/onboarding/complete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -122,8 +124,17 @@ export default function OnboardingPage() {
       }),
     });
 
+    const data = await res.json();
+
     sessionStorage.removeItem("invite_code");
-    router.push("/home");
+
+    // show student detection briefly if detected
+    if (data.is_student) {
+      setStudentDetected(true);
+      setTimeout(() => router.push("/home"), 2500);
+    } else {
+      router.push("/home");
+    }
   }
 
   // restore step from URL (after auth redirect)
@@ -324,7 +335,11 @@ export default function OnboardingPage() {
               className="w-full bg-transparent border-b-2 border-white/30 text-white text-center text-xl py-3 focus:outline-none focus:border-white [color-scheme:dark] transition-colors"
             />
             <button
-              onClick={() => goTo(7)}
+              onClick={() => {
+                // request notification permission after setting check-in time
+                subscribeToPush().catch(() => {});
+                goTo(7);
+              }}
               className="mt-10 w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90"
             >
               next
@@ -401,23 +416,39 @@ export default function OnboardingPage() {
         {/* step 8: you're in */}
         {step === 8 && (
           <div className="w-full max-w-sm text-center">
-            <div className="text-4xl font-bold text-white tracking-tight mb-6">
-              you&apos;re in.
-            </div>
-            <p className="text-white/60 text-base leading-relaxed mb-12">
-              15 minutes a day.
-              <br />
-              eat. sleep. move.
-              <br />
-              that&apos;s the practice.
-            </p>
-            <button
-              onClick={handleComplete}
-              className="w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 flex items-center justify-center gap-2"
-            >
-              start your first session
-              <ChevronRight size={18} />
-            </button>
+            {studentDetected ? (
+              <>
+                <div className="text-4xl font-bold text-white tracking-tight mb-6">
+                  &#127891;
+                </div>
+                <p className="text-white text-xl font-medium mb-3">
+                  student detected.
+                </p>
+                <p className="text-white/60 text-base">
+                  pro features unlocked free.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="text-4xl font-bold text-white tracking-tight mb-6">
+                  you&apos;re in.
+                </div>
+                <p className="text-white/60 text-base leading-relaxed mb-12">
+                  15 minutes a day.
+                  <br />
+                  eat. sleep. move.
+                  <br />
+                  that&apos;s the practice.
+                </p>
+                <button
+                  onClick={handleComplete}
+                  className="w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 flex items-center justify-center gap-2"
+                >
+                  start your first session
+                  <ChevronRight size={18} />
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
