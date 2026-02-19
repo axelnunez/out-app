@@ -44,7 +44,8 @@ export async function POST(request: NextRequest) {
       inviter_name: inviterName,
       invite_id: invite.id,
     });
-  } catch {
+  } catch (err) {
+    console.error("invite-validate error:", err);
     return NextResponse.json({ valid: false }, { status: 500 });
   }
 }

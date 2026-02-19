@@ -60,7 +60,8 @@ export async function DELETE() {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("user-data error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

@@ -38,6 +38,7 @@ export default function CoachPage() {
   const [todayCheckIn, setTodayCheckIn] = useState<CheckInSummary | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [isPro, setIsPro] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -116,6 +117,8 @@ export default function CoachPage() {
     };
     setMessages((prev) => [...prev, tempUserMsg]);
 
+    setErrorMsg(null);
+
     try {
       const res = await fetch("/api/coach", {
         method: "POST",
@@ -131,6 +134,12 @@ export default function CoachPage() {
         return;
       }
 
+      if (data.error) {
+        setErrorMsg("something went wrong. try again.");
+        setSending(false);
+        return;
+      }
+
       if (data.response) {
         const assistantMsg: Message = {
           id: `temp-${Date.now()}-a`,
@@ -141,7 +150,7 @@ export default function CoachPage() {
         setMessages((prev) => [...prev, assistantMsg]);
       }
     } catch {
-      // silent fail
+      setErrorMsg("something went wrong. try again.");
     }
 
     setSending(false);
@@ -271,6 +280,13 @@ export default function CoachPage() {
             </div>
           </div>
         ))}
+
+        {/* error message */}
+        {errorMsg && (
+          <div className="text-center py-2">
+            <p className="text-red text-sm">{errorMsg}</p>
+          </div>
+        )}
 
         {/* typing indicator */}
         {sending && (

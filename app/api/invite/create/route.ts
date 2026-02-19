@@ -55,7 +55,8 @@ export async function POST() {
       .eq("id", user.id);
 
     return NextResponse.json({ code: invite.code, id: invite.id });
-  } catch {
+  } catch (err) {
+    console.error("invite-create error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

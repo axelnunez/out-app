@@ -76,7 +76,8 @@ export async function GET() {
         "Content-Disposition": `attachment; filename="out-data-export-${new Date().toISOString().split("T")[0]}.json"`,
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("user-export error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

@@ -85,7 +85,7 @@ export default function OnboardingPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/onboarding?step=8`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding?step=8`,
       },
     });
 
@@ -103,7 +103,7 @@ export default function OnboardingPage() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/onboarding?step=8`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/onboarding?step=8`,
       },
     });
   }

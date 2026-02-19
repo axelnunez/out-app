@@ -163,9 +163,18 @@ export default function JourneyPage() {
         return;
       }
 
-      const res = await fetch("/api/journey/score");
-      const data = await res.json();
-      if (data.score !== undefined) setScore(data);
+      try {
+        const res = await fetch("/api/journey/score");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.score !== undefined) setScore(data);
+        } else {
+          // if score API fails, show 0
+          setScore({ score: 0, habit_rate: 0, mood_trend: 0.5, consistency: 0, app_usage: 0.5, milestone_message: null });
+        }
+      } catch {
+        setScore({ score: 0, habit_rate: 0, mood_trend: 0.5, consistency: 0, app_usage: 0.5, milestone_message: null });
+      }
     }
     loadScore();
   }, []);
@@ -173,9 +182,18 @@ export default function JourneyPage() {
   // load stats when range changes
   const loadStats = useCallback(async () => {
     setLoading(true);
-    const res = await fetch(`/api/journey/stats?range=${range}`);
-    const data = await res.json();
-    if (data.total_checkins !== undefined) setStats(data);
+    try {
+      const res = await fetch(`/api/journey/stats?range=${range}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.total_checkins !== undefined) setStats(data);
+      } else {
+        // fallback empty stats
+        setStats({ total_checkins: 0, avg_habit_rate: 0, current_streak: 0, best_streak: 0, mood_data: [], habit_data: [] });
+      }
+    } catch {
+      setStats({ total_checkins: 0, avg_habit_rate: 0, current_streak: 0, best_streak: 0, mood_data: [], habit_data: [] });
+    }
     setLoading(false);
   }, [range]);
 
@@ -257,6 +275,17 @@ export default function JourneyPage() {
           <div className="skeleton h-48 w-full" />
           <div className="skeleton h-20 w-full" />
           <div className="skeleton h-16 w-full" />
+        </div>
+      ) : stats && stats.total_checkins === 0 ? (
+        <div className="mt-section-gap">
+          <div className="bg-white rounded-xl shadow-sm p-card-padding text-center py-12">
+            <p className="text-navy text-base font-medium mb-2">
+              your journey starts here
+            </p>
+            <p className="text-gray text-sm">
+              check in for a few days to see your progress
+            </p>
+          </div>
         </div>
       ) : stats ? (
         <>

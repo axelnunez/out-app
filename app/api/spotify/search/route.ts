@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
     const tracks = await searchTracks(q.trim(), 10);
 
     return NextResponse.json({ tracks });
-  } catch {
-    return NextResponse.json({ tracks: [] }, { status: 500 });
+  } catch (err) {
+    console.error("spotify search error:", err);
+    return NextResponse.json({ tracks: [], error: "search failed" }, { status: 500 });
   }
 }

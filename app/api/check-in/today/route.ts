@@ -26,7 +26,8 @@ export async function GET() {
     }
 
     return NextResponse.json({ check_in: data || null });
-  } catch {
+  } catch (err) {
+    console.error("check-in-today error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

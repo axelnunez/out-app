@@ -119,7 +119,8 @@ export async function GET() {
       app_usage,
       milestone_message,
     });
-  } catch {
+  } catch (err) {
+    console.error("journey score error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

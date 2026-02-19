@@ -43,7 +43,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("user error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }
@@ -106,7 +107,8 @@ export async function GET() {
       circle: circle || [],
       invited_by_name,
     });
-  } catch {
+  } catch (err) {
+    console.error("user GET error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

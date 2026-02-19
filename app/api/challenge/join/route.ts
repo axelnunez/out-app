@@ -34,7 +34,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("challenge-join error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

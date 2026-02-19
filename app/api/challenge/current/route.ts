@@ -58,7 +58,8 @@ export async function GET() {
         user_progress: participation?.days_completed ?? 0,
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("challenge-current error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

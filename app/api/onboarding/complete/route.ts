@@ -51,15 +51,32 @@ export async function POST(request: NextRequest) {
       const userEmail = user?.email || "";
       const isStudent = userEmail.toLowerCase().endsWith(".edu");
 
-      await admin.from("users").upsert({
-        id: userId,
-        email: userEmail || null,
-        display_name: display_name || null,
-        checkin_time: checkin_time || "08:00",
-        invited_by: invitedBy,
-        is_student: isStudent,
-        is_pro: isStudent, // students get pro free
-      });
+      // format checkin_time — ensure HH:MM:SS format
+      let formattedTime = "08:00:00";
+      if (checkin_time) {
+        formattedTime = checkin_time.includes(":")
+          ? checkin_time.length === 5
+            ? checkin_time + ":00"
+            : checkin_time
+          : "08:00:00";
+      }
+
+      const { error: upsertError } = await admin.from("users").upsert(
+        {
+          id: userId,
+          email: userEmail || null,
+          display_name: display_name || null,
+          checkin_time: formattedTime,
+          invited_by: invitedBy,
+          is_student: isStudent,
+          is_pro: isStudent, // students get pro free
+        },
+        { onConflict: "id" }
+      );
+
+      if (upsertError) {
+        console.error("onboarding upsert error:", upsertError);
+      }
 
       // save inner circle entries
       if (inner_circle && Array.isArray(inner_circle) && inner_circle.length > 0) {
@@ -71,14 +88,21 @@ export async function POST(request: NextRequest) {
           })
         );
 
-        await admin.from("inner_circle").insert(circleRows);
+        const { error: circleError } = await admin
+          .from("inner_circle")
+          .insert(circleRows);
+
+        if (circleError) {
+          console.error("onboarding circle insert error:", circleError);
+        }
       }
 
       return NextResponse.json({ success: true, is_student: isStudent });
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("onboarding complete error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

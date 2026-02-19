@@ -103,7 +103,8 @@ export async function GET() {
     }));
 
     return NextResponse.json({ activities: result });
-  } catch {
+  } catch (err) {
+    console.error("circle-activity error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

@@ -21,16 +21,15 @@ export async function GET(request: NextRequest) {
     // calculate start date based on range
     let startDate: string;
     if (range === "all") {
-      // get user's first check-in date
-      const { data: firstCheckin } = await admin
+      // get user's first check-in date (avoid .single() which throws on 0 rows)
+      const { data: firstCheckins } = await admin
         .from("check_ins")
         .select("date")
         .eq("user_id", user.id)
         .order("date", { ascending: true })
-        .limit(1)
-        .single();
+        .limit(1);
 
-      startDate = firstCheckin?.date || todayStr;
+      startDate = firstCheckins?.[0]?.date || todayStr;
     } else {
       const days = parseInt(range, 10) || 7;
       const start = new Date(today);
@@ -125,7 +124,8 @@ export async function GET(request: NextRequest) {
       mood_data,
       habit_data,
     });
-  } catch {
+  } catch (err) {
+    console.error("journey stats error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

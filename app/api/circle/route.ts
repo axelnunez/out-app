@@ -113,7 +113,8 @@ export async function GET() {
     });
 
     return NextResponse.json({ members });
-  } catch {
+  } catch (err) {
+    console.error("circle error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

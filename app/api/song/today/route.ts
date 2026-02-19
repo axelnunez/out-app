@@ -26,7 +26,8 @@ export async function GET() {
     }
 
     return NextResponse.json({ song: data || null });
-  } catch {
+  } catch (err) {
+    console.error("song-today error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

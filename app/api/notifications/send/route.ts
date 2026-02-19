@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json({ success: false, reason: "push_failed" });
     }
-  } catch {
+  } catch (err) {
+    console.error("notifications-send error:", err);
     return NextResponse.json(
       { error: "internal server error" },
       { status: 500 }

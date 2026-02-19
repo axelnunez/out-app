@@ -54,6 +54,7 @@ export default function HomePage() {
   const [existingCheckIn, setExistingCheckIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [milestoneMsg, setMilestoneMsg] = useState<string | null>(null);
 
   const [checkIn, setCheckIn] = useState<CheckIn>({
     mood: null,
@@ -136,13 +137,36 @@ export default function HomePage() {
   async function handleSave() {
     setSaving(true);
     try {
-      await fetch("/api/check-in", {
+      const res = await fetch("/api/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(checkIn),
       });
+      const data = await res.json();
       setSaved(true);
       setExistingCheckIn(true);
+
+      // refresh streak from server after new check-in
+      if (data.created) {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data: freshProfile } = await supabase
+            .from("users")
+            .select("display_name, consecutive_checkins, is_pro")
+            .eq("id", user.id)
+            .single();
+          if (freshProfile) setProfile(freshProfile);
+        }
+      }
+
+      // show milestone toast if earned
+      if (data.milestone && data.message) {
+        setMilestoneMsg(data.message);
+        setTimeout(() => setMilestoneMsg(null), 5000);
+      }
     } catch {
       // silent fail
     }
@@ -468,8 +492,14 @@ export default function HomePage() {
 
         {(profile?.consecutive_checkins ?? 0) > 0 && (
           <p className="text-navy text-sm font-semibold">
-            day {profile?.consecutive_checkins}
+            🔥 day {profile?.consecutive_checkins}
           </p>
+        )}
+
+        {milestoneMsg && (
+          <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 text-center">
+            <p className="text-navy text-sm font-medium">{milestoneMsg}</p>
+          </div>
         )}
 
         <p className="text-gray text-xs">
