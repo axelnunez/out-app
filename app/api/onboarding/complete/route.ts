@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { createAdminClient } from "@/lib/supabase-admin";
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const {
+      invite_code,
+      display_name,
+      inner_circle,
+      checkin_time,
+    } = body;
+
+    const supabase = createServerSupabaseClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const admin = createAdminClient();
+
+    // resolve invite
+    let invitedBy: string | null = null;
+    if (invite_code) {
+      const { data: invite } = await admin
+        .from("invite_codes")
+        .select("id, created_by, status")
+        .eq("code", invite_code)
+        .single();
+
+      if (invite && invite.status === "unused") {
+        invitedBy = invite.created_by;
+
+        // mark invite as used
+        await admin
+          .from("invite_codes")
+          .update({
+            status: "used",
+            used_by: user?.id || null,
+            used_at: new Date().toISOString(),
+          })
+          .eq("id", invite.id);
+      }
+    }
+
+    // create user row (use service role to bypass RLS for unauthenticated users)
+    const userId = user?.id || undefined;
+
+    if (userId) {
+      await admin.from("users").upsert({
+        id: userId,
+        email: user?.email || null,
+        display_name: display_name || null,
+        checkin_time: checkin_time || "08:00",
+        invited_by: invitedBy,
+      });
+
+      // save inner circle entries
+      if (inner_circle && Array.isArray(inner_circle) && inner_circle.length > 0) {
+        const circleRows = inner_circle.map(
+          (person: { name: string; contact: string }) => ({
+            user_id: userId,
+            member_name: person.name,
+            member_contact: person.contact,
+          })
+        );
+
+        await admin.from("inner_circle").insert(circleRows);
+      }
+    }
+
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json(
+      { error: "internal server error" },
+      { status: 500 }
+    );
+  }
+}
