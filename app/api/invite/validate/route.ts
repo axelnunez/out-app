@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const { data: invite, error } = await supabase
       .from("invite_codes")
       .select("id, code, status, created_by")
-      .eq("code", code.trim().toLowerCase())
+      .ilike("code", code.trim())
       .single();
 
     if (error || !invite) {
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     }
 
     // get inviter's display name
-    let inviterName = "someone";
+    let inviterName = "out";
     if (invite.created_by) {
       const { data: inviter } = await supabase
         .from("users")
