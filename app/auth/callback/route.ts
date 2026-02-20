@@ -1,22 +1,45 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
+  const origin = request.nextUrl.origin;
+
+  // default: redirect to root
+  const redirectPath = "/";
 
   if (code) {
-    const supabase = createServerSupabaseClient();
+    // create a response we can attach cookies to
+    const response = NextResponse.redirect(`${origin}/home`);
+
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              response.cookies.set(name, value, options);
+            });
+          },
+        },
+      }
+    );
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      // check if user has a row in the users table
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
       if (user) {
+        // check if user already has a profile row
         const admin = createAdminClient();
         const { data: userRow } = await admin
           .from("users")
@@ -25,18 +48,20 @@ export async function GET(request: NextRequest) {
           .limit(1);
 
         if (userRow && userRow.length > 0) {
-          // existing user — go home
-          return NextResponse.redirect(`${origin}/home`);
+          // existing user — rewrite redirect to /home
+          response.headers.set("Location", `${origin}/home`);
+          return response;
         }
       }
 
-      // new user — needs onboarding
-      return NextResponse.redirect(`${origin}/onboarding`);
+      // new user — redirect to onboarding (with session cookies)
+      response.headers.set("Location", `${origin}/onboarding`);
+      return response;
     }
 
-    console.error("auth callback error:", error);
+    console.error("auth callback exchange error:", error);
   }
 
-  // redirect to root on error
-  return NextResponse.redirect(`${origin}/`);
+  // fallback: no code or error
+  return NextResponse.redirect(`${origin}${redirectPath}`);
 }
