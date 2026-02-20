@@ -1,18 +1,24 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const origin = request.nextUrl.origin;
 
-  // default: redirect to root
-  const redirectPath = "/";
+  console.log("auth callback hit, code exists:", !!code);
+  console.log(
+    "SUPABASE_URL:",
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.substring(0, 30)
+  );
+  console.log(
+    "ANON_KEY exists:",
+    !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
 
   if (code) {
-    // create a response we can attach cookies to
-    const response = NextResponse.redirect(`${origin}/home`);
+    const cookieStore = cookies();
 
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,18 +26,24 @@ export async function GET(request: NextRequest) {
       {
         cookies: {
           getAll() {
-            return request.cookies.getAll();
+            return cookieStore.getAll();
           },
           setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              response.cookies.set(name, value, options);
-            });
+            try {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                cookieStore.set(name, value, options)
+              );
+            } catch (error) {
+              // called from Server Component context, ignore
+              console.error("cookie set error:", error);
+            }
           },
         },
       }
     );
 
     const { error } = await supabase.auth.exchangeCodeForSession(code);
+    console.log("exchange result, error:", error?.message || "none");
 
     if (!error) {
       const {
@@ -39,29 +51,24 @@ export async function GET(request: NextRequest) {
       } = await supabase.auth.getUser();
 
       if (user) {
-        // check if user already has a profile row
+        // use admin client to bypass RLS for profile check
         const admin = createAdminClient();
-        const { data: userRow } = await admin
+        const { data: profile } = await admin
           .from("users")
           .select("id")
           .eq("id", user.id)
           .limit(1);
 
-        if (userRow && userRow.length > 0) {
-          // existing user — rewrite redirect to /home
-          response.headers.set("Location", `${origin}/home`);
-          return response;
+        if (profile && profile.length > 0) {
+          return NextResponse.redirect(`${origin}/home`);
         }
+
+        return NextResponse.redirect(`${origin}/onboarding`);
       }
-
-      // new user — redirect to onboarding (with session cookies)
-      response.headers.set("Location", `${origin}/onboarding`);
-      return response;
+    } else {
+      console.error("auth callback exchange error:", error);
     }
-
-    console.error("auth callback exchange error:", error);
   }
 
-  // fallback: no code or error
-  return NextResponse.redirect(`${origin}${redirectPath}`);
+  return NextResponse.redirect(`${origin}/`);
 }
