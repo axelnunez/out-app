@@ -12,8 +12,14 @@ export default function RootPage() {
   const [loading, setLoading] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // if already authenticated, redirect to /home
+  // intercept OAuth code landing on / and forward to /auth/callback
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("code")) {
+      window.location.href = `/auth/callback${window.location.search}`;
+      return;
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         router.replace("/home");
