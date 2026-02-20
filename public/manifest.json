@@ -1,11 +1,11 @@
 {
-  "name": "out-app",
+  "name": "out",
   "short_name": "out",
-  "description": "out-app",
+  "description": "come back to yourself.",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#001F3F",
-  "background_color": "#FFFFFF",
+  "theme_color": "#0088AA",
+  "background_color": "#F5F5F0",
   "icons": [
     {
       "src": "/icons/icon-192.png",

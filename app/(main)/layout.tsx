@@ -7,7 +7,7 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-light-gray">
+    <div className="min-h-screen bg-background">
       <main className="pb-24">{children}</main>
       <BottomNav />
       <InstallPrompt />
