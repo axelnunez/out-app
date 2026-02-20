@@ -61,11 +61,11 @@ export default function RootPage() {
 
   // don't flash UI while checking auth
   if (checkingAuth) {
-    return <div className="min-h-screen bg-navy" />;
+    return <div className="min-h-screen bg-[#0D1117]" />;
   }
 
   return (
-    <div className="min-h-screen bg-navy flex flex-col items-center justify-center px-8">
+    <div className="min-h-screen bg-[#0D1117] flex flex-col items-center justify-center px-8">
       <div className="w-full max-w-sm flex flex-col items-center">
         {/* logo */}
         <h1 className="text-[48px] font-bold text-white tracking-tight leading-none">
@@ -81,7 +81,7 @@ export default function RootPage() {
               {/* google */}
               <button
                 onClick={handleGoogle}
-                className="w-full bg-white text-navy text-base font-medium py-4 rounded-lg flex items-center justify-center gap-3 transition-colors hover:bg-white/90"
+                className="w-full bg-white text-[#1A1A1A] text-base font-medium py-4 rounded-btn flex items-center justify-center gap-3 transition-colors hover:bg-white/90"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden>
                   <path
@@ -107,7 +107,7 @@ export default function RootPage() {
               {/* email */}
               <button
                 onClick={() => setMode("email")}
-                className="w-full bg-blue text-white text-base font-medium py-4 rounded-lg transition-colors hover:bg-blue/90"
+                className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
               >
                 sign in with email
               </button>
@@ -123,12 +123,12 @@ export default function RootPage() {
                 placeholder="your email"
                 autoFocus
                 onKeyDown={(e) => e.key === "Enter" && handleMagicLink()}
-                className="w-full bg-white text-navy text-base py-4 px-5 rounded-lg placeholder:text-navy/40 focus:outline-none focus:ring-2 focus:ring-blue"
+                className="w-full bg-white text-[#1A1A1A] text-base py-4 px-5 rounded-btn placeholder:text-[#1A1A1A]/40 focus:outline-none focus:ring-2 focus:ring-accent"
               />
               <button
                 onClick={handleMagicLink}
                 disabled={!email.trim() || loading}
-                className="w-full bg-blue text-white text-base font-medium py-4 rounded-lg transition-colors hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {loading ? "sending..." : "send magic link"}
               </button>
@@ -150,7 +150,7 @@ export default function RootPage() {
                   setMode("email");
                   setEmail("");
                 }}
-                className="text-blue text-sm hover:text-blue/80 transition-colors mt-4"
+                className="text-accent text-sm hover:text-accent-light transition-colors mt-4"
               >
                 try another email
               </button>

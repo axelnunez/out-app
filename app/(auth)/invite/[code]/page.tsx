@@ -44,7 +44,7 @@ export default function InviteCodePage() {
 
   if (state.status === "loading") {
     return (
-      <div className="min-h-screen bg-navy flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D1117] flex items-center justify-center">
         <div className="w-12 h-12 skeleton rounded-full" />
       </div>
     );
@@ -52,7 +52,7 @@ export default function InviteCodePage() {
 
   if (state.status === "invalid") {
     return (
-      <div className="min-h-screen bg-navy flex flex-col items-center justify-center px-8 text-center">
+      <div className="min-h-screen bg-[#0D1117] flex flex-col items-center justify-center px-8 text-center">
         <div className="text-4xl font-bold text-white tracking-tight mb-6">
           out
         </div>
@@ -66,7 +66,7 @@ export default function InviteCodePage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy flex flex-col items-center justify-center px-8 text-center">
+    <div className="min-h-screen bg-[#0D1117] flex flex-col items-center justify-center px-8 text-center">
       <div className="text-4xl font-bold text-white tracking-tight mb-8">
         out
       </div>
@@ -79,7 +79,7 @@ export default function InviteCodePage() {
 
       <button
         onClick={handleAccept}
-        className="w-full max-w-xs bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90"
+        className="w-full max-w-xs bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
       >
         accept invite
       </button>

@@ -11,6 +11,9 @@ import {
   AreaChart,
 } from "recharts";
 import { createClient } from "@/lib/supabase";
+import { Ring } from "@/components/ring";
+import { CoachMascot } from "@/components/coach-mascot";
+import { FadeIn } from "@/components/fade-in";
 
 type Range = "7" | "30" | "90" | "all";
 
@@ -32,54 +35,6 @@ type Score = {
   milestone_message: string | null;
 };
 
-// SVG animated score circle
-function ScoreCircle({ score }: { score: number }) {
-  const size = 160;
-  const strokeWidth = 8;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
-
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg
-        width={size}
-        height={size}
-        className="-rotate-90"
-        viewBox={`0 0 ${size} ${size}`}
-      >
-        {/* background track */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="#E5E5E5"
-          strokeWidth={strokeWidth}
-        />
-        {/* score arc */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="#F59E0B"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="transition-all duration-1000 ease-out"
-        />
-      </svg>
-      {/* score number */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-bold text-navy">{score}</span>
-        <span className="text-xs text-gray mt-0.5">independence</span>
-      </div>
-    </div>
-  );
-}
-
 // mood chart tooltip
 function MoodTooltip({
   active,
@@ -98,7 +53,7 @@ function MoodTooltip({
   });
 
   return (
-    <div className="bg-navy text-white text-xs px-3 py-1.5 rounded-lg shadow-md">
+    <div className="bg-foreground text-card text-xs px-3 py-1.5 rounded-lg shadow-md">
       <p>{formatted}</p>
       <p className="font-medium">{labels[value] || value}</p>
     </div>
@@ -121,7 +76,7 @@ function HabitGrid({
     <div className="space-y-1.5">
       {habits.map((habit) => (
         <div key={habit.key} className="flex items-center gap-2">
-          <div className="w-5 flex items-center justify-center text-gray">
+          <div className="w-5 flex items-center justify-center text-muted">
             {habit.icon}
           </div>
           <div className="flex gap-0.5 flex-wrap">
@@ -132,7 +87,9 @@ function HabitGrid({
                 style={{
                   width: 16,
                   height: 16,
-                  backgroundColor: day[habit.key] ? "#22C55E" : "#E5E5E5",
+                  backgroundColor: day[habit.key]
+                    ? "var(--color-green)"
+                    : "var(--color-border)",
                 }}
               />
             ))}
@@ -141,6 +98,14 @@ function HabitGrid({
       ))}
     </div>
   );
+}
+
+function getMilestoneText(stats: Stats, score: Score | null): string | null {
+  if (score?.milestone_message) return score.milestone_message;
+  if (stats.current_streak >= 30) return "30 days strong. you're building something real.";
+  if (stats.current_streak >= 7) return "one week straight. that's discipline.";
+  if (stats.total_checkins >= 10) return "10 check-ins deep. consistency is key.";
+  return null;
 }
 
 export default function JourneyPage() {
@@ -169,11 +134,24 @@ export default function JourneyPage() {
           const data = await res.json();
           if (data.score !== undefined) setScore(data);
         } else {
-          // if score API fails, show 0
-          setScore({ score: 0, habit_rate: 0, mood_trend: 0.5, consistency: 0, app_usage: 0.5, milestone_message: null });
+          setScore({
+            score: 0,
+            habit_rate: 0,
+            mood_trend: 0.5,
+            consistency: 0,
+            app_usage: 0.5,
+            milestone_message: null,
+          });
         }
       } catch {
-        setScore({ score: 0, habit_rate: 0, mood_trend: 0.5, consistency: 0, app_usage: 0.5, milestone_message: null });
+        setScore({
+          score: 0,
+          habit_rate: 0,
+          mood_trend: 0.5,
+          consistency: 0,
+          app_usage: 0.5,
+          milestone_message: null,
+        });
       }
     }
     loadScore();
@@ -188,11 +166,24 @@ export default function JourneyPage() {
         const data = await res.json();
         if (data.total_checkins !== undefined) setStats(data);
       } else {
-        // fallback empty stats
-        setStats({ total_checkins: 0, avg_habit_rate: 0, current_streak: 0, best_streak: 0, mood_data: [], habit_data: [] });
+        setStats({
+          total_checkins: 0,
+          avg_habit_rate: 0,
+          current_streak: 0,
+          best_streak: 0,
+          mood_data: [],
+          habit_data: [],
+        });
       }
     } catch {
-      setStats({ total_checkins: 0, avg_habit_rate: 0, current_streak: 0, best_streak: 0, mood_data: [], habit_data: [] });
+      setStats({
+        total_checkins: 0,
+        avg_habit_rate: 0,
+        current_streak: 0,
+        best_streak: 0,
+        mood_data: [],
+        habit_data: [],
+      });
     }
     setLoading(false);
   }, [range]);
@@ -223,52 +214,101 @@ export default function JourneyPage() {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
 
-  return (
-    <div className="p-section-gap">
-      <h1 className="text-2xl font-bold text-navy">journey</h1>
+  const milestoneText = stats ? getMilestoneText(stats, score) : null;
 
-      {/* independence score */}
-      <div className="mt-section-gap flex flex-col items-center">
-        {score ? (
-          <>
-            <ScoreCircle score={score.score} />
-            {score.milestone_message && (
-              <p className="text-gray text-sm italic mt-4 text-center px-8">
-                {score.milestone_message}
-              </p>
-            )}
-          </>
-        ) : (
-          <div className="skeleton w-40 h-40 rounded-full" />
-        )}
-      </div>
+  return (
+    <div className="p-section-gap pb-8">
+      <FadeIn delay={0}>
+        <h1 className="text-2xl font-bold text-foreground">your progress</h1>
+      </FadeIn>
+
+      {/* ── Ring cards row ── */}
+      <FadeIn delay={50}>
+        <div className="mt-section-gap grid grid-cols-3 gap-3">
+          <div
+            className="bg-card rounded-card p-3 flex flex-col items-center"
+            style={{ boxShadow: "var(--color-card-shadow)" }}
+          >
+            <Ring
+              value={score?.score ?? 0}
+              size={56}
+              strokeWidth={4}
+              color="var(--color-accent)"
+            >
+              <span className="text-sm font-bold text-foreground font-mono">
+                {score?.score ?? 0}
+              </span>
+            </Ring>
+            <p className="text-muted text-[10px] mt-2">wellness</p>
+          </div>
+          <div
+            className="bg-card rounded-card p-3 flex flex-col items-center"
+            style={{ boxShadow: "var(--color-card-shadow)" }}
+          >
+            <Ring
+              value={Math.round((score?.habit_rate ?? 0) * 100)}
+              size={56}
+              strokeWidth={4}
+              color="var(--color-green)"
+            >
+              <span className="text-sm font-bold text-foreground font-mono">
+                {Math.round((score?.habit_rate ?? 0) * 100)}%
+              </span>
+            </Ring>
+            <p className="text-muted text-[10px] mt-2">habits</p>
+          </div>
+          <div
+            className="bg-card rounded-card p-3 flex flex-col items-center"
+            style={{ boxShadow: "var(--color-card-shadow)" }}
+          >
+            <Ring
+              value={Math.min(((stats?.current_streak ?? 0) / 30) * 100, 100)}
+              size={56}
+              strokeWidth={4}
+              color="var(--color-orange)"
+            >
+              <span className="text-sm font-bold text-foreground font-mono">
+                {stats?.current_streak ?? 0}
+              </span>
+            </Ring>
+            <p className="text-muted text-[10px] mt-2">streak</p>
+          </div>
+        </div>
+      </FadeIn>
 
       {/* range toggle */}
-      <div className="mt-section-gap">
-        <div className="flex gap-2 justify-center">
-          {ranges.map((r) => (
-            <button
-              key={r.value}
-              onClick={() => handleRangeChange(r.value)}
-              className={`px-4 py-1.5 rounded-pill text-sm font-medium transition-colors flex items-center gap-1.5 ${
-                range === r.value
-                  ? "bg-navy text-white"
-                  : "bg-white text-gray shadow-sm"
-              }`}
-            >
-              {r.label}
-              {r.value !== "7" && (
-                <Lock size={10} className="text-gray/60" />
-              )}
-            </button>
-          ))}
+      <FadeIn delay={100}>
+        <div className="mt-section-gap">
+          <div className="flex gap-2 justify-center">
+            {ranges.map((r) => (
+              <button
+                key={r.value}
+                onClick={() => handleRangeChange(r.value)}
+                className={`px-4 py-1.5 rounded-pill text-sm font-medium transition-colors flex items-center gap-1.5 ${
+                  range === r.value
+                    ? "bg-accent text-white"
+                    : "bg-card text-muted border border-border"
+                }`}
+                style={
+                  range !== r.value
+                    ? { boxShadow: "var(--color-card-shadow)" }
+                    : {}
+                }
+              >
+                {r.label}
+                {r.value !== "7" && (
+                  <Lock size={10} className="text-muted/60" />
+                )}
+              </button>
+            ))}
+          </div>
+          {proMessage && (
+            <p className="text-center text-xs text-orange mt-2">
+              upgrade to pro for full history
+            </p>
+          )}
         </div>
-        {proMessage && (
-          <p className="text-center text-xs text-amber mt-2">
-            upgrade to pro for full history
-          </p>
-        )}
-      </div>
+      </FadeIn>
 
       {loading ? (
         <div className="mt-section-gap space-y-4">
@@ -277,137 +317,179 @@ export default function JourneyPage() {
           <div className="skeleton h-16 w-full" />
         </div>
       ) : stats && stats.total_checkins === 0 ? (
-        <div className="mt-section-gap">
-          <div className="bg-white rounded-xl shadow-sm p-card-padding text-center py-12">
-            <p className="text-navy text-base font-medium mb-2">
-              your journey starts here
-            </p>
-            <p className="text-gray text-sm">
-              check in for a few days to see your progress
-            </p>
+        <FadeIn delay={150}>
+          <div className="mt-section-gap">
+            <div
+              className="bg-card rounded-card p-card-padding text-center py-12"
+              style={{ boxShadow: "var(--color-card-shadow)" }}
+            >
+              <p className="text-foreground text-base font-medium mb-2">
+                your journey starts here
+              </p>
+              <p className="text-muted text-sm">
+                check in for a few days to see your progress
+              </p>
+            </div>
           </div>
-        </div>
+        </FadeIn>
       ) : stats ? (
         <>
           {/* mood graph */}
-          <div className="mt-section-gap">
-            <p className="text-navy text-base font-medium mb-3">mood</p>
-            {stats.mood_data.length > 1 ? (
-              <div className="bg-white rounded-xl shadow-sm p-card-padding">
-                <ResponsiveContainer width="100%" height={180}>
-                  <AreaChart data={stats.mood_data}>
-                    <defs>
-                      <linearGradient
-                        id="moodFill"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#0081CC"
-                          stopOpacity={0.2}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#0081CC"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="date"
-                      tickFormatter={formatDate}
-                      tick={{ fontSize: 10, fill: "#9CA3AF" }}
-                      axisLine={false}
-                      tickLine={false}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis
-                      domain={[1, 5]}
-                      ticks={[1, 2, 3, 4, 5]}
-                      tickFormatter={(v: number) =>
-                        ["", "1", "2", "3", "4", "5"][v] || ""
-                      }
-                      tick={{ fontSize: 10, fill: "#9CA3AF" }}
-                      axisLine={false}
-                      tickLine={false}
-                      width={20}
-                    />
-                    <Tooltip
-                      content={<MoodTooltip />}
-                      cursor={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="mood"
-                      stroke="#0081CC"
-                      strokeWidth={2}
-                      fill="url(#moodFill)"
-                      dot={{
-                        r: 3,
-                        fill: "#0081CC",
-                        stroke: "#fff",
-                        strokeWidth: 2,
-                      }}
-                      activeDot={{
-                        r: 5,
-                        fill: "#0081CC",
-                        stroke: "#fff",
-                        strokeWidth: 2,
-                      }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="bg-white rounded-xl shadow-sm p-card-padding">
-                <p className="text-gray text-sm text-center py-8">
-                  check in a few more days to see your mood graph
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* habit grid */}
-          <div className="mt-section-gap">
-            <p className="text-navy text-base font-medium mb-3">habits</p>
-            <div className="bg-white rounded-xl shadow-sm p-card-padding">
-              {stats.habit_data.length > 0 ? (
-                <HabitGrid data={stats.habit_data} />
+          <FadeIn delay={150}>
+            <div className="mt-section-gap">
+              <p className="text-foreground text-base font-medium mb-3">mood</p>
+              {stats.mood_data.length > 1 ? (
+                <div
+                  className="bg-card rounded-card p-card-padding"
+                  style={{ boxShadow: "var(--color-card-shadow)" }}
+                >
+                  <ResponsiveContainer width="100%" height={180}>
+                    <AreaChart data={stats.mood_data}>
+                      <defs>
+                        <linearGradient
+                          id="moodFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="var(--color-accent)"
+                            stopOpacity={0.2}
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor="var(--color-accent)"
+                            stopOpacity={0}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={formatDate}
+                        tick={{ fontSize: 10, fill: "var(--color-muted)" }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval="preserveStartEnd"
+                      />
+                      <YAxis
+                        domain={[1, 5]}
+                        ticks={[1, 2, 3, 4, 5]}
+                        tickFormatter={(v: number) =>
+                          ["", "1", "2", "3", "4", "5"][v] || ""
+                        }
+                        tick={{ fontSize: 10, fill: "var(--color-muted)" }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={20}
+                      />
+                      <Tooltip
+                        content={<MoodTooltip />}
+                        cursor={false}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="mood"
+                        stroke="var(--color-accent)"
+                        strokeWidth={2}
+                        fill="url(#moodFill)"
+                        dot={{
+                          r: 3,
+                          fill: "var(--color-accent)",
+                          stroke: "var(--color-card)",
+                          strokeWidth: 2,
+                        }}
+                        activeDot={{
+                          r: 5,
+                          fill: "var(--color-accent)",
+                          stroke: "var(--color-card)",
+                          strokeWidth: 2,
+                        }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               ) : (
-                <p className="text-gray text-sm text-center py-4">
-                  no habit data yet
-                </p>
+                <div
+                  className="bg-card rounded-card p-card-padding"
+                  style={{ boxShadow: "var(--color-card-shadow)" }}
+                >
+                  <p className="text-muted text-sm text-center py-8">
+                    check in a few more days to see your mood graph
+                  </p>
+                </div>
               )}
             </div>
-          </div>
+          </FadeIn>
+
+          {/* habit grid */}
+          <FadeIn delay={200}>
+            <div className="mt-section-gap">
+              <p className="text-foreground text-base font-medium mb-3">habits</p>
+              <div
+                className="bg-card rounded-card p-card-padding"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                {stats.habit_data.length > 0 ? (
+                  <HabitGrid data={stats.habit_data} />
+                ) : (
+                  <p className="text-muted text-sm text-center py-4">
+                    no habit data yet
+                  </p>
+                )}
+              </div>
+            </div>
+          </FadeIn>
 
           {/* stats cards */}
-          <div className="mt-section-gap grid grid-cols-3 gap-3">
-            <div className="bg-white rounded-xl shadow-sm p-3 text-center">
-              <p className="text-gray text-xs">check-ins</p>
-              <p className="text-2xl font-bold text-navy mt-1">
-                {stats.total_checkins}
-              </p>
-              <p className="text-gray/60 text-xs">days</p>
+          <FadeIn delay={250}>
+            <div className="mt-section-gap grid grid-cols-3 gap-3">
+              <div
+                className="bg-card rounded-card p-3 text-center"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <p className="text-muted text-xs">check-ins</p>
+                <p className="text-2xl font-bold text-foreground mt-1">
+                  {stats.total_checkins}
+                </p>
+                <p className="text-muted/60 text-xs">days</p>
+              </div>
+              <div
+                className="bg-card rounded-card p-3 text-center"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <p className="text-muted text-xs">habits</p>
+                <p className="text-2xl font-bold text-foreground mt-1">
+                  {Math.round(stats.avg_habit_rate * 100)}%
+                </p>
+                <p className="text-muted/60 text-xs">completion</p>
+              </div>
+              <div
+                className="bg-card rounded-card p-3 text-center"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <p className="text-muted text-xs">best streak</p>
+                <p className="text-2xl font-bold text-foreground mt-1">
+                  {stats.best_streak}
+                </p>
+                <p className="text-muted/60 text-xs">days</p>
+              </div>
             </div>
-            <div className="bg-white rounded-xl shadow-sm p-3 text-center">
-              <p className="text-gray text-xs">habits</p>
-              <p className="text-2xl font-bold text-navy mt-1">
-                {Math.round(stats.avg_habit_rate * 100)}%
-              </p>
-              <p className="text-gray/60 text-xs">completion</p>
-            </div>
-            <div className="bg-white rounded-xl shadow-sm p-3 text-center">
-              <p className="text-gray text-xs">best streak</p>
-              <p className="text-2xl font-bold text-navy mt-1">
-                {stats.best_streak}
-              </p>
-              <p className="text-gray/60 text-xs">days</p>
-            </div>
-          </div>
+          </FadeIn>
+
+          {/* coach insight card */}
+          {milestoneText && (
+            <FadeIn delay={300}>
+              <div
+                className="mt-section-gap bg-card rounded-card p-card-padding flex items-center gap-3"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <CoachMascot size={36} mood="happy" />
+                <p className="text-foreground text-sm flex-1">{milestoneText}</p>
+              </div>
+            </FadeIn>
+          )}
         </>
       ) : null}
     </div>

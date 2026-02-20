@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import { FadeIn } from "@/components/fade-in";
 
 type CircleMember = {
   id: string;
@@ -46,7 +47,7 @@ function MoodIcon({ trend }: { trend: string }) {
     return <TrendingUp size={14} className="text-green" />;
   if (trend === "down")
     return <TrendingDown size={14} className="text-red" />;
-  return <Minus size={14} className="text-gray" />;
+  return <Minus size={14} className="text-muted" />;
 }
 
 export default function BrotherhoodPage() {
@@ -145,22 +146,22 @@ export default function BrotherhoodPage() {
   // locked state
   if (streak < 5) {
     return (
-      <div className="min-h-[80vh] bg-navy -m-6 -mt-6 flex flex-col items-center justify-center px-8 text-center">
-        <Lock size={48} className="text-white/40 mb-6" />
-        <h1 className="text-2xl font-bold text-white mb-3">brotherhood</h1>
-        <p className="text-white/60 text-base mb-8">
-          complete 5 check-ins to join the brotherhood.
+      <div className="min-h-[80vh] flex flex-col items-center justify-center px-8 text-center">
+        <Lock size={48} className="text-muted mb-6" />
+        <h1 className="text-2xl font-bold text-foreground mb-3">unlock crew</h1>
+        <p className="text-muted text-base mb-8">
+          complete 5 check-ins to join the crew.
         </p>
 
         {/* progress bar */}
         <div className="w-full max-w-xs">
-          <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+          <div className="h-2 bg-border rounded-full overflow-hidden">
             <div
-              className="h-full bg-blue rounded-full transition-all"
+              className="h-full bg-accent rounded-full transition-all"
               style={{ width: `${(streak / 5) * 100}%` }}
             />
           </div>
-          <p className="text-white/40 text-sm mt-3">
+          <p className="text-muted text-sm mt-3">
             day {streak} of 5
           </p>
         </div>
@@ -169,198 +170,214 @@ export default function BrotherhoodPage() {
   }
 
   return (
-    <div className="p-section-gap">
-      <h1 className="text-2xl font-bold text-navy">brotherhood</h1>
+    <div className="p-section-gap pb-8">
+      <FadeIn delay={0}>
+        <h1 className="text-2xl font-bold text-foreground">crew</h1>
+      </FadeIn>
 
       {/* your circle */}
-      <div className="mt-section-gap">
-        <p className="text-navy text-base font-medium mb-3">your circle</p>
+      <FadeIn delay={50}>
+        <div className="mt-section-gap">
+          <p className="text-foreground text-base font-medium mb-3">your circle</p>
 
-        {members.length === 0 ? (
-          <p className="text-gray text-sm">
-            add people to your circle in settings
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {members.map((member) => (
-              <div
-                key={member.id}
-                className="bg-white rounded-xl shadow-sm p-card-padding"
-              >
-                {member.joined ? (
-                  <div className="flex items-center gap-3">
-                    {/* status dot */}
-                    <div
-                      className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                        member.has_checked_in_today
-                          ? "bg-green"
-                          : "bg-gray/30"
-                      }`}
-                    />
-
-                    {/* name + trend */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-navy text-sm font-medium truncate">
-                          {member.name}
-                        </span>
-                        <MoodIcon trend={member.mood_trend} />
-                      </div>
-                    </div>
-
-                    {/* today's song thumbnail */}
-                    {member.today_song ? (
-                      <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-light-gray flex-shrink-0">
-                        {member.today_song.album_art_url && (
-                          <Image
-                            src={member.today_song.album_art_url}
-                            alt={member.today_song.title}
-                            fill
-                            className="object-cover"
-                            sizes="40px"
-                          />
-                        )}
-                      </div>
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-light-gray flex items-center justify-center flex-shrink-0">
-                        <Music size={14} className="text-gray/40" />
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-gray text-sm">
-                    {member.name} — invited, not yet joined
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* this week's challenge */}
-      <div className="mt-section-gap">
-        <p className="text-navy text-base font-medium mb-3">
-          this week&apos;s challenge
-        </p>
-
-        {challenge ? (
-          <div className="bg-white rounded-xl shadow-sm p-card-padding space-y-4">
-            <div>
-              <p className="text-navy font-medium">{challenge.title}</p>
-              <p className="text-gray text-sm mt-1">{challenge.description}</p>
-              <p className="text-gray/60 text-xs mt-2">
-                {challenge.days_remaining} days remaining
-              </p>
-            </div>
-
-            {challenge.joined ? (
-              <div>
-                <div className="flex items-center justify-between text-xs text-gray mb-1.5">
-                  <span>your progress</span>
-                  <span>{challenge.user_progress} of 7 days</span>
-                </div>
-                <div className="h-2 bg-light-gray rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-blue rounded-full transition-all"
-                    style={{
-                      width: `${(challenge.user_progress / 7) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <button
-                onClick={handleJoinChallenge}
-                disabled={joiningChallenge}
-                className="w-full bg-blue text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-blue/90 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                join challenge
-                <ArrowRight size={16} />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="bg-white rounded-xl shadow-sm p-card-padding">
-            <p className="text-gray text-sm">
-              no challenge this week. rest up.
+          {members.length === 0 ? (
+            <p className="text-muted text-sm">
+              add people to your circle in settings
             </p>
-          </div>
-        )}
-      </div>
-
-      {/* activity */}
-      <div className="mt-section-gap">
-        <p className="text-navy text-base font-medium mb-3">recent</p>
-
-        {activities.length === 0 ? (
-          <p className="text-gray text-sm">
-            no activity from your circle yet today
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {activities.map((activity, i) => (
-              <div
-                key={`${activity.user_id}-${activity.type}-${i}`}
-                className="bg-white rounded-xl shadow-sm p-3 flex items-center gap-3"
-              >
-                {/* icon */}
+          ) : (
+            <div className="space-y-2">
+              {members.map((member) => (
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    activity.type === "checkin"
-                      ? "bg-green/10"
-                      : "bg-blue/10"
-                  }`}
+                  key={member.id}
+                  className="bg-card rounded-card p-card-padding"
+                  style={{ boxShadow: "var(--color-card-shadow)" }}
                 >
-                  {activity.type === "checkin" ? (
-                    <CheckCircle2 size={16} className="text-green" />
-                  ) : (
-                    <Music size={16} className="text-blue" />
-                  )}
-                </div>
+                  {member.joined ? (
+                    <div className="flex items-center gap-3">
+                      {/* status dot */}
+                      <div
+                        className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
+                          member.has_checked_in_today
+                            ? "bg-green"
+                            : "bg-border"
+                        }`}
+                      />
 
-                {/* text */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-navy text-sm">
-                    <span className="font-medium">{activity.name}</span>{" "}
-                    {activity.type === "checkin"
-                      ? "checked in"
-                      : "shared a song"}
-                  </p>
-                  {activity.detail && (
-                    <p className="text-gray text-xs truncate mt-0.5">
-                      {activity.detail}
+                      {/* name + trend */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-foreground text-sm font-medium truncate">
+                            {member.name}
+                          </span>
+                          <MoodIcon trend={member.mood_trend} />
+                        </div>
+                      </div>
+
+                      {/* today's song thumbnail */}
+                      {member.today_song ? (
+                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-background flex-shrink-0">
+                          {member.today_song.album_art_url && (
+                            <Image
+                              src={member.today_song.album_art_url}
+                              alt={member.today_song.title}
+                              fill
+                              className="object-cover"
+                              sizes="40px"
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center flex-shrink-0">
+                          <Music size={14} className="text-muted/40" />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-muted text-sm">
+                      {member.name} — invited, not yet joined
                     </p>
                   )}
                 </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </FadeIn>
 
-                {/* react button */}
-                <button
-                  onClick={() =>
-                    !activity.reacted &&
-                    handleReact(activity.user_id, activity.type)
-                  }
-                  disabled={activity.reacted}
-                  className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                    activity.reacted
-                      ? "bg-blue/10"
-                      : "bg-transparent border border-gray/20 hover:border-blue/40"
-                  }`}
-                >
-                  <Heart
-                    size={14}
-                    className={
-                      activity.reacted
-                        ? "text-blue fill-blue"
-                        : "text-gray/40"
-                    }
-                  />
-                </button>
+      {/* this week's challenge */}
+      <FadeIn delay={100}>
+        <div className="mt-section-gap">
+          <p className="text-foreground text-base font-medium mb-3">
+            this week&apos;s challenge
+          </p>
+
+          {challenge ? (
+            <div
+              className="bg-card rounded-card p-card-padding space-y-4"
+              style={{ boxShadow: "var(--color-card-shadow)" }}
+            >
+              <div>
+                <p className="text-foreground font-medium">{challenge.title}</p>
+                <p className="text-muted text-sm mt-1">{challenge.description}</p>
+                <p className="text-muted/60 text-xs mt-2">
+                  {challenge.days_remaining} days remaining
+                </p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+
+              {challenge.joined ? (
+                <div>
+                  <div className="flex items-center justify-between text-xs text-muted mb-1.5">
+                    <span>your progress</span>
+                    <span>{challenge.user_progress} of 7 days</span>
+                  </div>
+                  <div className="h-2 bg-background rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-accent rounded-full transition-all"
+                      style={{
+                        width: `${(challenge.user_progress / 7) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={handleJoinChallenge}
+                  disabled={joiningChallenge}
+                  className="w-full bg-accent text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  join challenge
+                  <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div
+              className="bg-card rounded-card p-card-padding"
+              style={{ boxShadow: "var(--color-card-shadow)" }}
+            >
+              <p className="text-muted text-sm">
+                no challenge this week. rest up.
+              </p>
+            </div>
+          )}
+        </div>
+      </FadeIn>
+
+      {/* activity */}
+      <FadeIn delay={150}>
+        <div className="mt-section-gap">
+          <p className="text-foreground text-base font-medium mb-3">recent</p>
+
+          {activities.length === 0 ? (
+            <p className="text-muted text-sm">
+              no activity from your circle yet today
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {activities.map((activity, i) => (
+                <div
+                  key={`${activity.user_id}-${activity.type}-${i}`}
+                  className="bg-card rounded-card p-3 flex items-center gap-3"
+                  style={{ boxShadow: "var(--color-card-shadow)" }}
+                >
+                  {/* icon */}
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      activity.type === "checkin"
+                        ? "bg-green/10"
+                        : "bg-accent/10"
+                    }`}
+                  >
+                    {activity.type === "checkin" ? (
+                      <CheckCircle2 size={16} className="text-green" />
+                    ) : (
+                      <Music size={16} className="text-accent" />
+                    )}
+                  </div>
+
+                  {/* text */}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-foreground text-sm">
+                      <span className="font-medium">{activity.name}</span>{" "}
+                      {activity.type === "checkin"
+                        ? "checked in"
+                        : "shared a song"}
+                    </p>
+                    {activity.detail && (
+                      <p className="text-muted text-xs truncate mt-0.5">
+                        {activity.detail}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* react button */}
+                  <button
+                    onClick={() =>
+                      !activity.reacted &&
+                      handleReact(activity.user_id, activity.type)
+                    }
+                    disabled={activity.reacted}
+                    className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                      activity.reacted
+                        ? "bg-accent/10"
+                        : "bg-transparent border border-border hover:border-accent/40"
+                    }`}
+                  >
+                    <Heart
+                      size={14}
+                      className={
+                        activity.reacted
+                          ? "text-accent fill-accent"
+                          : "text-muted/40"
+                      }
+                    />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </FadeIn>
     </div>
   );
 }

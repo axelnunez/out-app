@@ -168,7 +168,7 @@ export default function OnboardingPage() {
     innerCircle.some((p) => p.name.trim() && p.contact.trim());
 
   return (
-    <div className="min-h-screen bg-navy flex flex-col">
+    <div className="min-h-screen bg-[#0D1117] flex flex-col">
       {/* progress dots */}
       {step > 1 && (
         <div className="flex justify-center gap-2 pt-12 px-8">
@@ -216,7 +216,7 @@ export default function OnboardingPage() {
             <button
               onClick={() => displayName.trim() && goTo(3)}
               disabled={!displayName.trim()}
-              className="mt-10 w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="mt-10 w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed"
             >
               next
             </button>
@@ -260,7 +260,7 @@ export default function OnboardingPage() {
             </p>
             <button
               onClick={() => goTo(5)}
-              className="w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90"
+              className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
             >
               skip for now
             </button>
@@ -331,7 +331,7 @@ export default function OnboardingPage() {
             <button
               onClick={() => circleValid && goTo(6)}
               disabled={!circleValid}
-              className="mt-8 w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="mt-8 w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed"
             >
               next
             </button>
@@ -356,7 +356,7 @@ export default function OnboardingPage() {
                 subscribeToPush().catch(() => {});
                 goTo(7);
               }}
-              className="mt-10 w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90"
+              className="mt-10 w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
             >
               next
             </button>
@@ -379,7 +379,7 @@ export default function OnboardingPage() {
               <button
                 onClick={handleMagicLink}
                 disabled={!email || authLoading}
-                className="w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {authLoading ? "sending..." : "send magic link"}
               </button>
@@ -392,7 +392,7 @@ export default function OnboardingPage() {
 
               <button
                 onClick={handleGoogle}
-                className="w-full bg-white text-navy text-base font-medium py-4 rounded-btn transition-colors hover:bg-white/90 flex items-center justify-center gap-3"
+                className="w-full bg-white text-[#1A1A1A] text-base font-medium py-4 rounded-btn transition-colors hover:bg-white/90 flex items-center justify-center gap-3"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden>
                   <path
@@ -458,7 +458,7 @@ export default function OnboardingPage() {
                 </p>
                 <button
                   onClick={handleComplete}
-                  className="w-full bg-blue text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-blue/90 flex items-center justify-center gap-2"
+                  className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light flex items-center justify-center gap-2"
                 >
                   start your first session
                   <ChevronRight size={18} />

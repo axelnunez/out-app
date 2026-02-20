@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Check, X } from "lucide-react";
+import { ArrowUp, Check, X } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import { CoachMascot } from "@/components/coach-mascot";
 
 type Message = {
   id: string;
@@ -21,12 +22,21 @@ type CheckInSummary = {
 
 const MOOD_LABELS = ["", "struggling", "rough", "okay", "good", "great"];
 
+const QUICK_REPLIES = [
+  "how am I doing this week?",
+  "I need motivation",
+  "help me sleep better",
+  "what should I focus on?",
+];
+
 function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).toLowerCase();
+  return new Date(dateStr)
+    .toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .toLowerCase();
 }
 
 export default function CoachPage() {
@@ -35,7 +45,9 @@ export default function CoachPage() {
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [displayName, setDisplayName] = useState<string | null>(null);
-  const [todayCheckIn, setTodayCheckIn] = useState<CheckInSummary | null>(null);
+  const [todayCheckIn, setTodayCheckIn] = useState<CheckInSummary | null>(
+    null
+  );
   const [limitReached, setLimitReached] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -101,9 +113,9 @@ export default function CoachPage() {
     scrollToBottom();
   }, [messages, sending]);
 
-  async function handleSend() {
-    const text = input.trim();
-    if (!text || sending) return;
+  async function handleSend(text?: string) {
+    const msg = (text || input).trim();
+    if (!msg || sending) return;
 
     setInput("");
     setSending(true);
@@ -112,7 +124,7 @@ export default function CoachPage() {
     const tempUserMsg: Message = {
       id: `temp-${Date.now()}`,
       role: "user",
-      content: text,
+      content: msg,
       created_at: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, tempUserMsg]);
@@ -123,7 +135,7 @@ export default function CoachPage() {
       const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: msg }),
       });
 
       const data = await res.json();
@@ -161,7 +173,11 @@ export default function CoachPage() {
   function getGreeting(): string {
     const name = displayName || "there";
     if (todayCheckIn) {
-      const count = [todayCheckIn.sleep, todayCheckIn.eat, todayCheckIn.move].filter(Boolean).length;
+      const count = [
+        todayCheckIn.sleep,
+        todayCheckIn.eat,
+        todayCheckIn.move,
+      ].filter(Boolean).length;
       const moodText = todayCheckIn.mood
         ? MOOD_LABELS[todayCheckIn.mood]
         : null;
@@ -181,29 +197,48 @@ export default function CoachPage() {
       const s = todayCheckIn.sleep;
       const e = todayCheckIn.eat;
       const m = todayCheckIn.move;
-      const mood = todayCheckIn.mood ? MOOD_LABELS[todayCheckIn.mood] : "—";
+      const mood = todayCheckIn.mood
+        ? MOOD_LABELS[todayCheckIn.mood]
+        : "\u2014";
 
       return (
-        <div className="flex items-center gap-3 text-xs text-gray overflow-x-auto whitespace-nowrap">
+        <div className="flex items-center gap-3 text-xs text-muted overflow-x-auto whitespace-nowrap">
           <span className="flex items-center gap-1">
-            sleep {s ? <Check size={12} className="text-green" /> : <X size={12} className="text-red" />}
+            sleep{" "}
+            {s ? (
+              <Check size={12} className="text-green" />
+            ) : (
+              <X size={12} className="text-red" />
+            )}
           </span>
-          <span className="text-gray/30">|</span>
+          <span className="text-border">|</span>
           <span className="flex items-center gap-1">
-            eat {e ? <Check size={12} className="text-green" /> : <X size={12} className="text-red" />}
+            eat{" "}
+            {e ? (
+              <Check size={12} className="text-green" />
+            ) : (
+              <X size={12} className="text-red" />
+            )}
           </span>
-          <span className="text-gray/30">|</span>
+          <span className="text-border">|</span>
           <span className="flex items-center gap-1">
-            move {m ? <Check size={12} className="text-green" /> : <X size={12} className="text-red" />}
+            move{" "}
+            {m ? (
+              <Check size={12} className="text-green" />
+            ) : (
+              <X size={12} className="text-red" />
+            )}
           </span>
-          <span className="text-gray/30">|</span>
+          <span className="text-border">|</span>
           <span>mood: {mood}</span>
         </div>
       );
     }
 
     return (
-      <p className="text-xs text-gray">you haven&apos;t checked in yet today</p>
+      <p className="text-xs text-muted">
+        you haven&apos;t checked in yet today
+      </p>
     );
   }
 
@@ -226,15 +261,21 @@ export default function CoachPage() {
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)]">
       {/* header */}
-      <div className="flex-shrink-0 bg-white border-b border-light-gray">
+      <div
+        className="flex-shrink-0 bg-card border-b border-border"
+        style={{ boxShadow: "var(--color-card-shadow)" }}
+      >
         <div className="flex items-center gap-3 px-4 py-3">
-          <Link
-            href="/home"
-            className="text-navy transition-colors hover:text-navy/70"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <h1 className="text-lg font-semibold text-navy">your coach</h1>
+          <CoachMascot size={32} mood="happy" />
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-semibold text-foreground">
+              your coach
+            </h1>
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-green" />
+              <span className="text-xs text-muted">online</span>
+            </div>
+          </div>
         </div>
         <div className="px-4 pb-3">{renderBanner()}</div>
       </div>
@@ -243,13 +284,30 @@ export default function CoachPage() {
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
         {/* empty state greeting */}
         {messages.length === 0 && !sending && (
-          <div className="flex justify-start">
-            <div className="max-w-[80%]">
-              <div className="bg-white text-navy rounded-2xl rounded-bl-sm shadow-sm px-4 py-3 text-base">
-                {getGreeting()}
+          <>
+            <div className="flex justify-start gap-2">
+              <CoachMascot size={24} mood="happy" className="mt-1 flex-shrink-0" />
+              <div className="max-w-[80%]">
+                <div className="bg-card text-foreground rounded-2xl rounded-bl-sm border border-border px-4 py-3 text-base">
+                  {getGreeting()}
+                </div>
               </div>
             </div>
-          </div>
+
+            {/* quick reply pills */}
+            <div className="flex flex-wrap gap-2 mt-2">
+              {QUICK_REPLIES.map((reply) => (
+                <button
+                  key={reply}
+                  onClick={() => handleSend(reply)}
+                  className="bg-card border border-border text-foreground text-sm px-4 py-2 rounded-pill transition-colors hover:bg-border/50"
+                  style={{ boxShadow: "var(--color-card-shadow)" }}
+                >
+                  {reply}
+                </button>
+              ))}
+            </div>
+          </>
         )}
 
         {/* message bubbles */}
@@ -257,22 +315,25 @@ export default function CoachPage() {
           <div
             key={msg.id}
             className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
+              msg.role === "user" ? "justify-end" : "justify-start gap-2"
             }`}
           >
+            {msg.role === "assistant" && (
+              <CoachMascot size={24} mood="happy" className="mt-1 flex-shrink-0" />
+            )}
             <div className="max-w-[80%]">
               <div
                 className={`px-4 py-3 text-base ${
                   msg.role === "user"
-                    ? "bg-blue text-white rounded-2xl rounded-br-sm"
-                    : "bg-white text-navy rounded-2xl rounded-bl-sm shadow-sm"
+                    ? "bg-gradient-to-r from-accent to-accent-light text-white rounded-2xl rounded-br-sm"
+                    : "bg-card text-foreground rounded-2xl rounded-bl-sm border border-border"
                 }`}
               >
                 {msg.content}
               </div>
               <p
-                className={`text-[11px] text-gray/60 mt-1 ${
-                  msg.role === "user" ? "text-right" : "text-left"
+                className={`text-[11px] text-muted/60 mt-1 ${
+                  msg.role === "user" ? "text-right" : "text-left ml-0"
                 }`}
               >
                 {formatTime(msg.created_at)}
@@ -290,11 +351,12 @@ export default function CoachPage() {
 
         {/* typing indicator */}
         {sending && (
-          <div className="flex justify-start">
-            <div className="bg-white rounded-2xl rounded-bl-sm shadow-sm px-4 py-3 flex items-center gap-1.5">
-              <div className="typing-dot w-2 h-2 rounded-full bg-gray/50" />
-              <div className="typing-dot w-2 h-2 rounded-full bg-gray/50" />
-              <div className="typing-dot w-2 h-2 rounded-full bg-gray/50" />
+          <div className="flex justify-start gap-2">
+            <CoachMascot size={28} mood="thinking" speaking className="flex-shrink-0" />
+            <div className="bg-card rounded-2xl rounded-bl-sm border border-border px-4 py-3 flex items-center gap-1.5">
+              <div className="typing-dot w-2 h-2 rounded-full bg-muted/50" />
+              <div className="typing-dot w-2 h-2 rounded-full bg-muted/50" />
+              <div className="typing-dot w-2 h-2 rounded-full bg-muted/50" />
             </div>
           </div>
         )}
@@ -302,13 +364,13 @@ export default function CoachPage() {
         {/* daily limit message */}
         {limitReached && !isPro && (
           <div className="text-center py-3">
-            <p className="text-gray text-sm">
+            <p className="text-muted text-sm">
               you&apos;ve used your 3 messages today. pro unlocks unlimited
               coaching.
             </p>
             <Link
               href="/settings"
-              className="text-blue text-sm font-medium mt-1 inline-block transition-colors hover:text-blue/80"
+              className="text-accent text-sm font-medium mt-1 inline-block transition-colors hover:text-accent-light"
             >
               upgrade
             </Link>
@@ -319,7 +381,7 @@ export default function CoachPage() {
       </div>
 
       {/* input */}
-      <div className="flex-shrink-0 bg-white border-t border-light-gray px-4 py-3">
+      <div className="flex-shrink-0 bg-card border-t border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -334,12 +396,12 @@ export default function CoachPage() {
             }}
             placeholder="talk to your coach..."
             disabled={sending || (limitReached && !isPro)}
-            className="flex-1 bg-light-gray rounded-full px-4 py-3 text-sm text-navy placeholder:text-gray/50 focus:outline-none focus:ring-2 focus:ring-blue/20 transition-shadow disabled:opacity-50"
+            className="flex-1 bg-background rounded-full px-4 py-3 text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-shadow disabled:opacity-50"
           />
           <button
-            onClick={handleSend}
+            onClick={() => handleSend()}
             disabled={!input.trim() || sending || (limitReached && !isPro)}
-            className="w-10 h-10 rounded-full bg-blue flex items-center justify-center transition-colors hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+            className="w-10 h-10 rounded-full bg-accent flex items-center justify-center transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
           >
             <ArrowUp size={18} className="text-white" />
           </button>

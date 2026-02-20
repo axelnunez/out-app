@@ -17,8 +17,12 @@ import {
   Lock,
   Copy,
   Check,
+  Music,
+  Sun,
+  Monitor,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import { useTheme } from "@/components/theme-provider";
 
 type Profile = {
   display_name: string;
@@ -94,6 +98,7 @@ const GUIDES: Record<
 
 export default function SettingsPage() {
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [circle, setCircle] = useState<CircleMember[]>([]);
@@ -216,20 +221,23 @@ export default function SettingsPage() {
       <div className="flex items-center gap-3 mb-6">
         <button
           onClick={() => router.push("/home")}
-          className="text-navy hover:text-navy/70 transition-colors"
+          className="text-foreground hover:text-muted transition-colors"
         >
           <ArrowLeft size={22} />
         </button>
-        <h1 className="text-2xl font-bold text-navy">settings</h1>
+        <h1 className="text-2xl font-bold text-foreground">settings</h1>
       </div>
 
       {/* ─── ACCOUNT ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">account</p>
-        <div className="bg-white rounded-xl shadow-sm divide-y divide-gray/10">
+        <p className="text-foreground text-base font-medium mb-3">account</p>
+        <div
+          className="bg-card rounded-card divide-y divide-border"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
           {/* display name */}
           <div className="p-card-padding">
-            <label className="text-gray text-xs">name</label>
+            <label className="text-muted text-xs">name</label>
             {editingName ? (
               <input
                 ref={nameInputRef}
@@ -238,7 +246,7 @@ export default function SettingsPage() {
                 onChange={(e) => setNameValue(e.target.value)}
                 onBlur={handleNameSave}
                 onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
-                className="block w-full text-navy text-sm mt-1 bg-transparent border-b border-blue/30 outline-none pb-1"
+                className="block w-full text-foreground text-sm mt-1 bg-transparent border-b border-accent/30 outline-none pb-1"
                 autoFocus
               />
             ) : (
@@ -247,7 +255,7 @@ export default function SettingsPage() {
                   setEditingName(true);
                   setTimeout(() => nameInputRef.current?.focus(), 50);
                 }}
-                className="text-navy text-sm mt-1 cursor-pointer"
+                className="text-foreground text-sm mt-1 cursor-pointer"
               >
                 {profile?.display_name || "tap to set name"}
               </p>
@@ -256,19 +264,59 @@ export default function SettingsPage() {
 
           {/* email */}
           <div className="p-card-padding">
-            <label className="text-gray text-xs">email</label>
-            <p className="text-navy text-sm mt-1">{profile?.email || "—"}</p>
+            <label className="text-muted text-xs">email</label>
+            <p className="text-foreground text-sm mt-1">{profile?.email || "\u2014"}</p>
+          </div>
+
+          {/* dark mode toggle */}
+          <div className="p-card-padding">
+            <label className="text-muted text-xs">theme</label>
+            <div className="flex bg-background rounded-pill overflow-hidden mt-2">
+              <button
+                onClick={() => setTheme("light")}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  theme === "light"
+                    ? "bg-accent text-white"
+                    : "text-muted"
+                }`}
+              >
+                <Sun size={12} />
+                light
+              </button>
+              <button
+                onClick={() => setTheme("dark")}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  theme === "dark"
+                    ? "bg-accent text-white"
+                    : "text-muted"
+                }`}
+              >
+                <Moon size={12} />
+                dark
+              </button>
+              <button
+                onClick={() => setTheme("system")}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  theme === "system"
+                    ? "bg-accent text-white"
+                    : "text-muted"
+                }`}
+              >
+                <Monitor size={12} />
+                system
+              </button>
+            </div>
           </div>
 
           {/* language */}
           <div className="p-card-padding flex items-center justify-between">
             <div>
-              <label className="text-gray text-xs">language</label>
-              <p className="text-navy text-sm mt-1">
+              <label className="text-muted text-xs">language</label>
+              <p className="text-foreground text-sm mt-1">
                 {profile?.language === "es" ? "espa\u00f1ol" : "english"}
               </p>
             </div>
-            <div className="flex bg-light-gray rounded-pill overflow-hidden">
+            <div className="flex bg-background rounded-pill overflow-hidden">
               <button
                 onClick={() => {
                   updateField("language", "en");
@@ -278,8 +326,8 @@ export default function SettingsPage() {
                 }}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   profile?.language === "en"
-                    ? "bg-navy text-white"
-                    : "text-gray"
+                    ? "bg-accent text-white"
+                    : "text-muted"
                 }`}
               >
                 EN
@@ -293,8 +341,8 @@ export default function SettingsPage() {
                 }}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   profile?.language === "es"
-                    ? "bg-navy text-white"
-                    : "text-gray"
+                    ? "bg-accent text-white"
+                    : "text-muted"
                 }`}
               >
                 ES
@@ -305,8 +353,8 @@ export default function SettingsPage() {
           {/* check-in time */}
           <div className="p-card-padding flex items-center justify-between">
             <div>
-              <label className="text-gray text-xs">check-in reminder</label>
-              <p className="text-navy text-sm mt-1">
+              <label className="text-muted text-xs">check-in reminder</label>
+              <p className="text-foreground text-sm mt-1">
                 {profile?.checkin_time?.slice(0, 5) || "08:00"}
               </p>
             </div>
@@ -320,7 +368,7 @@ export default function SettingsPage() {
                   prev ? { ...prev, checkin_time: val + ":00" } : prev
                 );
               }}
-              className="text-sm text-navy bg-light-gray rounded-btn px-3 py-1.5"
+              className="text-sm text-foreground bg-background rounded-btn px-3 py-1.5"
             />
           </div>
         </div>
@@ -330,28 +378,31 @@ export default function SettingsPage() {
 
       {/* ─── MY CIRCLE ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">my circle</p>
+        <p className="text-foreground text-base font-medium mb-3">my circle</p>
 
         {invitedByName && (
-          <p className="text-gray text-xs mb-3">
+          <p className="text-muted text-xs mb-3">
             invited by {invitedByName}
           </p>
         )}
 
-        <div className="bg-white rounded-xl shadow-sm divide-y divide-gray/10">
+        <div
+          className="bg-card rounded-card divide-y divide-border"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
           {circle.length === 0 ? (
             <div className="p-card-padding">
-              <p className="text-gray text-sm">no one in your circle yet</p>
+              <p className="text-muted text-sm">no one in your circle yet</p>
             </div>
           ) : (
             circle.map((m) => (
               <div key={m.id} className="p-card-padding">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-navy text-sm font-medium">
+                    <p className="text-foreground text-sm font-medium">
                       {m.member_name}
                     </p>
-                    <p className="text-gray text-xs mt-0.5">
+                    <p className="text-muted text-xs mt-0.5">
                       {m.member_contact}
                     </p>
                   </div>
@@ -359,7 +410,7 @@ export default function SettingsPage() {
                     className={`text-xs px-2 py-0.5 rounded-pill ${
                       m.status === "active"
                         ? "bg-green/10 text-green"
-                        : "bg-gray/10 text-gray"
+                        : "bg-border text-muted"
                     }`}
                   >
                     {m.status}
@@ -374,17 +425,20 @@ export default function SettingsPage() {
         {profile && profile.invite_codes_remaining > 0 && (
           <div className="mt-3">
             {inviteCode ? (
-              <div className="bg-white rounded-xl shadow-sm p-card-padding">
-                <p className="text-gray text-xs mb-2">share this link</p>
+              <div
+                className="bg-card rounded-card p-card-padding"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <p className="text-muted text-xs mb-2">share this link</p>
                 <div className="flex items-center gap-2">
-                  <p className="text-navy text-sm flex-1 truncate font-mono">
+                  <p className="text-foreground text-sm flex-1 truncate font-mono">
                     {typeof window !== "undefined"
                       ? `${window.location.origin}/invite/${inviteCode}`
                       : `/invite/${inviteCode}`}
                   </p>
                   <button
                     onClick={handleCopyInvite}
-                    className="text-blue flex-shrink-0"
+                    className="text-accent flex-shrink-0"
                   >
                     {copied ? <Check size={18} /> : <Copy size={18} />}
                   </button>
@@ -394,12 +448,12 @@ export default function SettingsPage() {
               <button
                 onClick={handleCreateInvite}
                 disabled={creatingInvite}
-                className="w-full bg-blue text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-blue/90 disabled:opacity-50"
+                className="w-full bg-accent text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-50"
               >
                 {creatingInvite ? "creating..." : "invite someone"}
               </button>
             )}
-            <p className="text-gray/60 text-xs mt-2 text-center">
+            <p className="text-muted/60 text-xs mt-2 text-center">
               {profile.invite_codes_remaining} invite
               {profile.invite_codes_remaining !== 1 ? "s" : ""} remaining
             </p>
@@ -411,56 +465,59 @@ export default function SettingsPage() {
 
       {/* ─── SUBSCRIPTION ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">subscription</p>
-        <div className="bg-white rounded-xl shadow-sm p-card-padding">
+        <p className="text-foreground text-base font-medium mb-3">subscription</p>
+        <div
+          className="bg-card rounded-card p-card-padding"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
           {profile?.is_student ? (
             <div className="flex items-center gap-2">
               <span className="bg-green/10 text-green text-xs font-medium px-3 py-1 rounded-pill">
                 student plan
               </span>
-              <p className="text-gray text-xs">pro features free</p>
+              <p className="text-muted text-xs">pro features free</p>
             </div>
           ) : profile?.is_pro ? (
             <div>
               <div className="flex items-center gap-2">
-                <span className="bg-blue/10 text-blue text-xs font-medium px-3 py-1 rounded-pill">
+                <span className="bg-accent/10 text-accent text-xs font-medium px-3 py-1 rounded-pill">
                   pro plan
                 </span>
               </div>
-              <button className="text-blue text-xs mt-3 underline">
+              <button className="text-accent text-xs mt-3 underline">
                 manage subscription
               </button>
             </div>
           ) : (
             <div>
-              <p className="text-navy text-sm font-medium">free plan</p>
+              <p className="text-foreground text-sm font-medium">free plan</p>
               <div className="mt-3 space-y-2 text-xs">
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>daily check-in</span>
                   <span className="text-green">&#10003;</span>
                 </div>
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>daily song</span>
                   <span className="text-green">&#10003;</span>
                 </div>
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>ai coach (3 msgs/day)</span>
                   <span className="text-green">&#10003;</span>
                 </div>
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>unlimited coach</span>
-                  <Lock size={12} className="text-gray/40" />
+                  <Lock size={12} className="text-muted/40" />
                 </div>
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>full journey history</span>
-                  <Lock size={12} className="text-gray/40" />
+                  <Lock size={12} className="text-muted/40" />
                 </div>
-                <div className="flex justify-between text-gray">
+                <div className="flex justify-between text-muted">
                   <span>data export</span>
-                  <Lock size={12} className="text-gray/40" />
+                  <Lock size={12} className="text-muted/40" />
                 </div>
               </div>
-              <button className="w-full bg-navy text-white text-sm font-medium py-3 rounded-btn mt-4 transition-colors hover:bg-navy/90">
+              <button className="w-full bg-accent text-white text-sm font-medium py-3 rounded-btn mt-4 transition-colors hover:bg-accent-light">
                 upgrade to pro — $14.99/month
               </button>
             </div>
@@ -468,12 +525,12 @@ export default function SettingsPage() {
         </div>
 
         {profile && profile.gift_months_available > 0 && (
-          <div className="bg-amber/10 rounded-xl p-card-padding mt-3">
-            <p className="text-navy text-sm font-medium">
+          <div className="bg-orange/10 rounded-card p-card-padding mt-3">
+            <p className="text-foreground text-sm font-medium">
               you have {profile.gift_months_available} free month
               {profile.gift_months_available !== 1 ? "s" : ""} to gift
             </p>
-            <p className="text-gray text-xs mt-1">
+            <p className="text-muted text-xs mt-1">
               earned from your 30-day streak. share with someone who needs it.
             </p>
           </div>
@@ -484,20 +541,38 @@ export default function SettingsPage() {
 
       {/* ─── TOOLS ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">tools</p>
+        <p className="text-foreground text-base font-medium mb-3">tools</p>
 
         {/* breathing exercise */}
         <Link
           href="/breathe"
-          className="bg-white rounded-xl shadow-sm p-card-padding flex items-center gap-3 mb-3"
+          className="bg-card rounded-card p-card-padding flex items-center gap-3 mb-3"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
         >
-          <div className="w-10 h-10 rounded-full bg-blue/10 flex items-center justify-center flex-shrink-0">
-            <Wind size={18} className="text-blue" />
+          <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
+            <Wind size={18} className="text-accent" />
           </div>
           <div className="flex-1">
-            <p className="text-navy text-sm font-medium">breathing exercise</p>
-            <p className="text-gray text-xs mt-0.5">
+            <p className="text-foreground text-sm font-medium">breathing exercise</p>
+            <p className="text-muted text-xs mt-0.5">
               guided breathing, 1-5 minutes
+            </p>
+          </div>
+        </Link>
+
+        {/* music */}
+        <Link
+          href="/music"
+          className="bg-card rounded-card p-card-padding flex items-center gap-3 mb-3"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
+          <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
+            <Music size={18} className="text-accent" />
+          </div>
+          <div className="flex-1">
+            <p className="text-foreground text-sm font-medium">music</p>
+            <p className="text-muted text-xs mt-0.5">
+              your daily song + playlists
             </p>
           </div>
         </Link>
@@ -508,7 +583,7 @@ export default function SettingsPage() {
             [
               {
                 key: "sleep" as const,
-                icon: <Moon size={16} className="text-blue" />,
+                icon: <Moon size={16} className="text-accent" />,
                 label: "sleep protocol",
               },
               {
@@ -518,12 +593,12 @@ export default function SettingsPage() {
               },
               {
                 key: "movement" as const,
-                icon: <Footprints size={16} className="text-amber" />,
+                icon: <Footprints size={16} className="text-orange" />,
                 label: "movement guide",
               },
               {
                 key: "screen" as const,
-                icon: <Smartphone size={16} className="text-navy" />,
+                icon: <Smartphone size={16} className="text-foreground" />,
                 label: "screen protocol",
               },
             ] as const
@@ -531,12 +606,13 @@ export default function SettingsPage() {
             <button
               key={guide.key}
               onClick={() => setActiveGuide(guide.key)}
-              className="bg-white rounded-xl shadow-sm p-card-padding text-left"
+              className="bg-card rounded-card p-card-padding text-left"
+              style={{ boxShadow: "var(--color-card-shadow)" }}
             >
-              <div className="w-8 h-8 rounded-lg bg-light-gray flex items-center justify-center mb-2">
+              <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center mb-2">
                 {guide.icon}
               </div>
-              <p className="text-navy text-sm font-medium">{guide.label}</p>
+              <p className="text-foreground text-sm font-medium">{guide.label}</p>
             </button>
           ))}
         </div>
@@ -546,41 +622,44 @@ export default function SettingsPage() {
 
       {/* ─── GET SUPPORT ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">get support</p>
-        <div className="bg-white rounded-xl shadow-sm divide-y divide-gray/10">
+        <p className="text-foreground text-base font-medium mb-3">get support</p>
+        <div
+          className="bg-card rounded-card divide-y divide-border"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
           <a
             href="tel:988"
             className="p-card-padding flex items-center gap-3"
           >
-            <Phone size={16} className="text-gray flex-shrink-0" />
+            <Phone size={16} className="text-muted flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-navy text-sm">988 suicide & crisis lifeline</p>
+              <p className="text-foreground text-sm">988 suicide & crisis lifeline</p>
             </div>
-            <ExternalLink size={14} className="text-gray/40" />
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <a
             href="sms:741741&body=HOME"
             className="p-card-padding flex items-center gap-3"
           >
-            <MessageSquare size={16} className="text-gray flex-shrink-0" />
+            <MessageSquare size={16} className="text-muted flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-navy text-sm">
+              <p className="text-foreground text-sm">
                 crisis text line: text HOME to 741741
               </p>
             </div>
-            <ExternalLink size={14} className="text-gray/40" />
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <a
             href="tel:8009112000"
             className="p-card-padding flex items-center gap-3"
           >
-            <Phone size={16} className="text-gray flex-shrink-0" />
+            <Phone size={16} className="text-muted flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-navy text-sm">
+              <p className="text-foreground text-sm">
                 l&iacute;nea de la vida: 800 911 2000
               </p>
             </div>
-            <ExternalLink size={14} className="text-gray/40" />
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <a
             href="https://www.psychologytoday.com/us/therapists"
@@ -588,14 +667,14 @@ export default function SettingsPage() {
             rel="noopener noreferrer"
             className="p-card-padding flex items-center gap-3"
           >
-            <ExternalLink size={16} className="text-gray flex-shrink-0" />
+            <ExternalLink size={16} className="text-muted flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-navy text-sm">find a therapist near you</p>
+              <p className="text-foreground text-sm">find a therapist near you</p>
             </div>
-            <ExternalLink size={14} className="text-gray/40" />
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
         </div>
-        <p className="text-gray/60 text-xs mt-3">
+        <p className="text-muted/60 text-xs mt-3">
           out is a wellness tool, not a medical or crisis service.
         </p>
       </section>
@@ -604,21 +683,22 @@ export default function SettingsPage() {
 
       {/* ─── DATA ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">data</p>
+        <p className="text-foreground text-base font-medium mb-3">data</p>
         <div className="space-y-3">
           <button
             onClick={handleExport}
-            className={`w-full bg-white rounded-xl shadow-sm p-card-padding text-left flex items-center justify-between ${
+            className={`w-full bg-card rounded-card p-card-padding text-left flex items-center justify-between ${
               !profile?.is_pro && !profile?.is_student
                 ? "opacity-50"
                 : ""
             }`}
             disabled={!profile?.is_pro && !profile?.is_student}
+            style={{ boxShadow: "var(--color-card-shadow)" }}
           >
             <div>
-              <p className="text-navy text-sm font-medium">export my data</p>
+              <p className="text-foreground text-sm font-medium">export my data</p>
               {!profile?.is_pro && !profile?.is_student && (
-                <p className="text-gray text-xs mt-0.5 flex items-center gap-1">
+                <p className="text-muted text-xs mt-0.5 flex items-center gap-1">
                   <Lock size={10} /> pro only
                 </p>
               )}
@@ -627,10 +707,11 @@ export default function SettingsPage() {
 
           <button
             onClick={() => setShowDeleteModal(true)}
-            className="w-full bg-white rounded-xl shadow-sm p-card-padding text-left"
+            className="w-full bg-card rounded-card p-card-padding text-left"
+            style={{ boxShadow: "var(--color-card-shadow)" }}
           >
             <p className="text-red text-sm font-medium">delete all my data</p>
-            <p className="text-gray text-xs mt-1">
+            <p className="text-muted text-xs mt-1">
               we don&apos;t want your data. we want your freedom.
             </p>
           </button>
@@ -641,11 +722,14 @@ export default function SettingsPage() {
 
       {/* ─── ABOUT ─── */}
       <section>
-        <p className="text-navy text-base font-medium mb-3">about</p>
-        <div className="bg-white rounded-xl shadow-sm divide-y divide-gray/10">
+        <p className="text-foreground text-base font-medium mb-3">about</p>
+        <div
+          className="bg-card rounded-card divide-y divide-border"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
           <div className="p-card-padding">
-            <p className="text-navy text-sm">about out</p>
-            <p className="text-gray text-xs mt-1">
+            <p className="text-foreground text-sm">about out</p>
+            <p className="text-muted text-xs mt-1">
               helping men build the basics. sleep, food, movement, connection.
             </p>
           </div>
@@ -653,15 +737,15 @@ export default function SettingsPage() {
             href="/privacy"
             className="p-card-padding flex items-center justify-between"
           >
-            <p className="text-navy text-sm">privacy policy</p>
-            <ExternalLink size={14} className="text-gray/40" />
+            <p className="text-foreground text-sm">privacy policy</p>
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <a
             href="/terms"
             className="p-card-padding flex items-center justify-between"
           >
-            <p className="text-navy text-sm">terms of service</p>
-            <ExternalLink size={14} className="text-gray/40" />
+            <p className="text-foreground text-sm">terms of service</p>
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <a
             href="https://axelnunez.com"
@@ -669,13 +753,13 @@ export default function SettingsPage() {
             rel="noopener noreferrer"
             className="p-card-padding flex items-center justify-between"
           >
-            <p className="text-navy text-sm">
+            <p className="text-foreground text-sm">
               built by axel from mexico city
             </p>
-            <ExternalLink size={14} className="text-gray/40" />
+            <ExternalLink size={14} className="text-muted/40" />
           </a>
           <div className="p-card-padding">
-            <p className="text-gray text-xs">v0.1.0</p>
+            <p className="text-muted text-xs">v0.1.0</p>
           </div>
         </div>
       </section>
@@ -687,16 +771,16 @@ export default function SettingsPage() {
           onClick={() => setActiveGuide(null)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-sm max-h-[80vh] overflow-y-auto"
+            className="bg-card rounded-2xl w-full max-w-sm max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-5 pb-0">
-              <h2 className="text-navy text-lg font-bold">
+              <h2 className="text-foreground text-lg font-bold">
                 {GUIDES[activeGuide].title}
               </h2>
               <button
                 onClick={() => setActiveGuide(null)}
-                className="text-gray/60 hover:text-gray transition-colors"
+                className="text-muted/60 hover:text-muted transition-colors"
               >
                 <X size={20} />
               </button>
@@ -704,17 +788,17 @@ export default function SettingsPage() {
             <div className="p-5 space-y-4">
               {GUIDES[activeGuide].points.map((point, i) => (
                 <div key={i} className="flex gap-3">
-                  <span className="text-blue text-sm font-medium flex-shrink-0 mt-0.5">
+                  <span className="text-accent text-sm font-medium flex-shrink-0 mt-0.5">
                     {i + 1}.
                   </span>
-                  <p className="text-navy text-sm leading-relaxed">{point}</p>
+                  <p className="text-foreground text-sm leading-relaxed">{point}</p>
                 </div>
               ))}
             </div>
             <div className="p-5 pt-0">
               <button
                 onClick={() => setActiveGuide(null)}
-                className="w-full bg-navy text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-navy/90"
+                className="w-full bg-accent text-white text-sm font-medium py-3 rounded-btn transition-colors hover:bg-accent-light"
               >
                 close
               </button>
@@ -730,13 +814,13 @@ export default function SettingsPage() {
           onClick={() => !deleting && setShowDeleteModal(false)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-sm p-6"
+            className="bg-card rounded-2xl w-full max-w-sm p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-navy text-lg font-bold mb-3">
+            <h2 className="text-foreground text-lg font-bold mb-3">
               delete everything?
             </h2>
-            <p className="text-gray text-sm mb-6">
+            <p className="text-muted text-sm mb-6">
               this permanently deletes everything. there&apos;s no going back.
             </p>
             <div className="space-y-2">
@@ -750,7 +834,7 @@ export default function SettingsPage() {
               <button
                 onClick={() => setShowDeleteModal(false)}
                 disabled={deleting}
-                className="w-full bg-light-gray text-navy text-sm font-medium py-3 rounded-btn transition-colors hover:bg-gray/20"
+                className="w-full bg-background text-foreground text-sm font-medium py-3 rounded-btn transition-colors hover:bg-border"
               >
                 cancel
               </button>
@@ -763,5 +847,5 @@ export default function SettingsPage() {
 }
 
 function Divider() {
-  return <div className="border-t border-gray/10 my-6" />;
+  return <div className="border-t border-border my-6" />;
 }
