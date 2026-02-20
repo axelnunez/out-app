@@ -1,5 +1,9 @@
 "use client";
 
+import { useRef, useEffect } from "react";
+import Lottie, { type LottieRefCurrentProps } from "lottie-react";
+import pandaIdle from "@/public/lottie/panda-idle.json";
+import pandaThinking from "@/public/lottie/panda-thinking.json";
 import { cn } from "@/lib/utils";
 
 type CoachMascotProps = {
@@ -15,96 +19,45 @@ export function CoachMascot({
   speaking = false,
   className,
 }: CoachMascotProps) {
-  const eyeY = mood === "thinking" ? -2 : 0;
+  const lottieRef = useRef<LottieRefCurrentProps>(null);
+  const animationData = mood === "thinking" ? pandaThinking : pandaIdle;
 
-  const mouthD =
-    mood === "happy"
-      ? "M-6,4 Q0,10 6,4"
-      : "M-4,6 Q0,4 4,6";
+  useEffect(() => {
+    if (lottieRef.current) {
+      lottieRef.current.setSpeed(speaking ? 1.3 : 1);
+    }
+  }, [speaking]);
 
   return (
-    <div className={cn("relative flex-shrink-0", className)} style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox="-20 -20 40 40">
-        {/* outer glow */}
-        <circle cx="0" cy="0" r="17" fill="var(--color-accent)" opacity="0.15">
-          {speaking && (
-            <animate
-              attributeName="r"
-              values="17;19;17"
-              dur="1.5s"
-              repeatCount="indefinite"
-            />
-          )}
-        </circle>
+    <div
+      className={cn("relative flex-shrink-0", className)}
+      style={{ width: size, height: size }}
+    >
+      <Lottie
+        lottieRef={lottieRef}
+        animationData={animationData}
+        loop
+        autoplay
+        style={{ width: size, height: size }}
+      />
 
-        {/* body */}
-        <ellipse cx="0" cy="1" rx="14" ry="13" fill="var(--color-accent)">
-          <animate
-            attributeName="ry"
-            values="13;13.5;13"
-            dur="2s"
-            repeatCount="indefinite"
+      {/* speaking indicator — pulsing dots overlay */}
+      {speaking && (
+        <div className="absolute -top-1 -right-1 flex items-center gap-0.5">
+          <span
+            className="block w-1.5 h-1.5 rounded-full bg-accent animate-pulse"
+            style={{ animationDelay: "0ms" }}
           />
-        </ellipse>
-
-        {/* left eye */}
-        <ellipse cx="-5" cy={-3 + eyeY} rx="2.5" ry="3" fill="white" />
-        <circle cx="-4.5" cy={-2.5 + eyeY} r="1.5" fill="var(--color-text)">
-          <animate
-            attributeName="cy"
-            values={`${-2.5 + eyeY};${-3 + eyeY};${-2.5 + eyeY}`}
-            dur="3s"
-            repeatCount="indefinite"
+          <span
+            className="block w-1.5 h-1.5 rounded-full bg-accent animate-pulse"
+            style={{ animationDelay: "150ms" }}
           />
-        </circle>
-
-        {/* right eye */}
-        <ellipse cx="5" cy={-3 + eyeY} rx="2.5" ry="3" fill="white" />
-        <circle cx="5.5" cy={-2.5 + eyeY} r="1.5" fill="var(--color-text)">
-          <animate
-            attributeName="cy"
-            values={`${-2.5 + eyeY};${-3 + eyeY};${-2.5 + eyeY}`}
-            dur="3s"
-            repeatCount="indefinite"
+          <span
+            className="block w-1.5 h-1.5 rounded-full bg-accent animate-pulse"
+            style={{ animationDelay: "300ms" }}
           />
-        </circle>
-
-        {/* blush */}
-        <ellipse cx="-9" cy="2" rx="3" ry="1.5" fill="#FF9999" opacity="0.4" />
-        <ellipse cx="9" cy="2" rx="3" ry="1.5" fill="#FF9999" opacity="0.4" />
-
-        {/* mouth */}
-        <path
-          d={mouthD}
-          stroke="white"
-          strokeWidth="1.5"
-          fill="none"
-          strokeLinecap="round"
-        />
-
-        {/* speaking indicator */}
-        {speaking && (
-          <>
-            <circle cx="12" cy="-10" r="2" fill="var(--color-accent)" opacity="0.6">
-              <animate
-                attributeName="r"
-                values="1;2.5;1"
-                dur="0.8s"
-                repeatCount="indefinite"
-              />
-            </circle>
-            <circle cx="16" cy="-14" r="1.5" fill="var(--color-accent)" opacity="0.4">
-              <animate
-                attributeName="r"
-                values="0.5;2;0.5"
-                dur="0.8s"
-                repeatCount="indefinite"
-                begin="0.2s"
-              />
-            </circle>
-          </>
-        )}
-      </svg>
+        </div>
+      )}
     </div>
   );
 }

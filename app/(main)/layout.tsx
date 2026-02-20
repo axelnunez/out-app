@@ -1,5 +1,6 @@
 import { BottomNav } from "@/components/bottom-nav";
 import { InstallPrompt } from "@/components/install-prompt";
+import { WelcomeGuide } from "@/components/welcome-guide";
 
 export default function MainLayout({
   children,
@@ -11,6 +12,7 @@ export default function MainLayout({
       <main className="pb-24">{children}</main>
       <BottomNav />
       <InstallPrompt />
+      <WelcomeGuide />
     </div>
   );
 }

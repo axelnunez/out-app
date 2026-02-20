@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowUp, Check, X } from "lucide-react";
+import { ArrowUp, Check, X, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
+import { useTTS } from "@/hooks/use-tts";
 import { createClient } from "@/lib/supabase";
 import { CoachMascot } from "@/components/coach-mascot";
 
@@ -53,6 +55,42 @@ export default function CoachPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const {
+    isListening,
+    transcript,
+    isSupported: micSupported,
+    startListening,
+    stopListening,
+  } = useSpeechRecognition();
+  const { isPlaying, playingMessageId, playMessage, stopPlaying } = useTTS();
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const lastMessageIdRef = useRef<string | null>(null);
+
+  // load voice preference
+  useEffect(() => {
+    const stored = localStorage.getItem("out-voice-output");
+    if (stored === "true") setVoiceEnabled(true);
+  }, []);
+
+  function toggleVoice() {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    localStorage.setItem("out-voice-output", String(next));
+    if (!next && isPlaying) stopPlaying();
+  }
+
+  // auto-play when voiceEnabled + new assistant message arrives
+  useEffect(() => {
+    if (!voiceEnabled || messages.length === 0) return;
+    const last = messages[messages.length - 1];
+    if (
+      last.role === "assistant" &&
+      last.id !== lastMessageIdRef.current
+    ) {
+      lastMessageIdRef.current = last.id;
+      playMessage(last.content, last.id);
+    }
+  }, [messages, voiceEnabled, playMessage]);
 
   // scroll to bottom
   function scrollToBottom() {
@@ -276,6 +314,19 @@ export default function CoachPage() {
               <span className="text-xs text-muted">online</span>
             </div>
           </div>
+
+          {/* voice toggle */}
+          <button
+            onClick={toggleVoice}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0 ${
+              voiceEnabled
+                ? "bg-accent/10 text-accent"
+                : "text-muted/40 hover:text-muted"
+            }`}
+            title={voiceEnabled ? "voice on" : "voice off"}
+          >
+            {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
         </div>
         <div className="px-4 pb-3">{renderBanner()}</div>
       </div>
@@ -331,13 +382,31 @@ export default function CoachPage() {
               >
                 {msg.content}
               </div>
-              <p
-                className={`text-[11px] text-muted/60 mt-1 ${
-                  msg.role === "user" ? "text-right" : "text-left ml-0"
+              <div
+                className={`flex items-center gap-2 mt-1 ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                {formatTime(msg.created_at)}
-              </p>
+                <p className="text-[11px] text-muted/60">
+                  {formatTime(msg.created_at)}
+                </p>
+                {msg.role === "assistant" && (
+                  <button
+                    onClick={() => playMessage(msg.content, msg.id)}
+                    className={`transition-colors ${
+                      playingMessageId === msg.id
+                        ? "text-accent"
+                        : "text-muted/30 hover:text-muted"
+                    }`}
+                  >
+                    {playingMessageId === msg.id && isPlaying ? (
+                      <VolumeX size={12} />
+                    ) : (
+                      <Volume2 size={12} />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
@@ -380,6 +449,18 @@ export default function CoachPage() {
         <div ref={messagesEndRef} />
       </div>
 
+      {/* listening indicator */}
+      {isListening && (
+        <div className="flex-shrink-0 bg-accent-bg px-4 py-2 border-t border-accent/20">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-red animate-pulse" />
+            <p className="text-accent text-xs font-medium">
+              {transcript || "listening..."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* input */}
       <div className="flex-shrink-0 bg-card border-t border-border px-4 py-3">
         <div className="flex items-center gap-2">
@@ -395,9 +476,37 @@ export default function CoachPage() {
               }
             }}
             placeholder="talk to your coach..."
-            disabled={sending || (limitReached && !isPro)}
+            disabled={sending || (limitReached && !isPro) || isListening}
             className="flex-1 bg-background rounded-full px-4 py-3 text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-shadow disabled:opacity-50"
           />
+
+          {/* mic button (only if supported) */}
+          {micSupported && (
+            <button
+              onClick={() => {
+                if (isListening) {
+                  stopListening();
+                } else {
+                  startListening((text) => {
+                    handleSend(text);
+                  });
+                }
+              }}
+              disabled={sending || (limitReached && !isPro)}
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${
+                isListening
+                  ? "bg-red text-white animate-pulse"
+                  : "bg-background text-muted border border-border hover:text-foreground hover:border-accent/40"
+              } disabled:opacity-40 disabled:cursor-not-allowed`}
+            >
+              {isListening ? (
+                <MicOff size={18} />
+              ) : (
+                <Mic size={18} />
+              )}
+            </button>
+          )}
+
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || sending || (limitReached && !isPro)}

@@ -20,6 +20,7 @@ import {
   Music,
   Sun,
   Monitor,
+  LogOut,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { useTheme } from "@/components/theme-provider";
@@ -716,6 +717,26 @@ export default function SettingsPage() {
             </p>
           </button>
         </div>
+      </section>
+
+      <Divider />
+
+      {/* ─── LOG OUT ─── */}
+      <section>
+        <button
+          onClick={async () => {
+            const supabase = createClient();
+            await supabase.auth.signOut();
+            window.location.href = "/";
+          }}
+          className="w-full bg-card rounded-card p-card-padding flex items-center gap-3 transition-colors hover:bg-background"
+          style={{ boxShadow: "var(--color-card-shadow)" }}
+        >
+          <div className="w-10 h-10 rounded-full bg-background flex items-center justify-center flex-shrink-0">
+            <LogOut size={18} className="text-muted" />
+          </div>
+          <p className="text-foreground text-sm font-medium">log out</p>
+        </button>
       </section>
 
       <Divider />
