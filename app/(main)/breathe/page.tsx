@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { CoachMascot } from "@/components/coach-mascot";
 import { BreathingOrb } from "@/components/breathing-orb";
+import { useTheme } from "@/components/theme-provider";
 
 const DURATIONS = [
   { label: "1 min", seconds: 60 },
@@ -54,20 +55,49 @@ const PHASE_LABELS: Record<BreathPhase, string> = {
   exhale: "breathe out",
 };
 
-// background gradients per phase — subtle hue shifts like Headspace
-const PHASE_BACKGROUNDS: Record<BreathPhase, string> = {
+// panda coaching per phase
+const PANDA_GUIDANCE: Record<BreathPhase, string[]> = {
+  inhale: [
+    "breathe in slowly through your nose...",
+    "fill your lungs completely...",
+    "draw the air deep into your belly...",
+  ],
+  hold: [
+    "good, hold it right there.",
+    "feel the stillness.",
+    "you're doing great. stay here.",
+  ],
+  exhale: [
+    "now let it all go...",
+    "release everything slowly...",
+    "breathe out through your mouth...",
+  ],
+};
+
+// light mode backgrounds
+const LIGHT_BACKGROUNDS: Record<BreathPhase, string> = {
+  inhale: "linear-gradient(170deg, #e8f4f8 0%, #d0ebf5 40%, #e0e8f5 100%)",
+  hold: "linear-gradient(170deg, #e0edf5 0%, #d5e0f0 40%, #ddd8ef 100%)",
+  exhale: "linear-gradient(170deg, #e5f0f5 0%, #d8e6f0 40%, #dfe0ee 100%)",
+};
+
+// dark mode backgrounds
+const DARK_BACKGROUNDS: Record<BreathPhase, string> = {
   inhale: "linear-gradient(170deg, #0a0e1a 0%, #0d1b2a 40%, #1a1040 100%)",
   hold: "linear-gradient(170deg, #0d1025 0%, #151a3a 40%, #1a0e30 100%)",
   exhale: "linear-gradient(170deg, #080c18 0%, #0e1428 40%, #121030 100%)",
 };
 
 export default function BreathePage() {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [selectedDuration, setSelectedDuration] = useState(1);
   const [state, setState] = useState<"idle" | "breathing" | "done">("idle");
   const [timeLeft, setTimeLeft] = useState(DURATIONS[1].seconds);
   const [tick, setTick] = useState(0);
   const [breathCount, setBreathCount] = useState(0);
   const [phaseOpacity, setPhaseOpacity] = useState(1);
+  const [guidanceIndex, setGuidanceIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
@@ -78,12 +108,15 @@ export default function BreathePage() {
     if (intervalRef.current) clearInterval(intervalRef.current);
   }, []);
 
-  // fade phase label on phase change
+  // fade phase label on phase change + cycle guidance text
   useEffect(() => {
     if (state !== "breathing") return;
     const { phase } = getPhaseFromTick(tick);
     if (phase !== prevPhaseRef.current) {
       setPhaseOpacity(0);
+      // pick random guidance for this phase
+      const options = PANDA_GUIDANCE[phase];
+      setGuidanceIndex(Math.floor(Math.random() * options.length));
       const timer = setTimeout(() => setPhaseOpacity(1), 150);
       prevPhaseRef.current = phase;
 
@@ -106,8 +139,7 @@ export default function BreathePage() {
       gain.connect(ctx.destination);
       gainRef.current = gain;
 
-      // layered drones for ambient bowl-like sound
-      const frequencies = [174, 261.63, 329.63]; // sub bass + C4 + E4
+      const frequencies = [174, 261.63, 329.63];
       const oscillators: OscillatorNode[] = [];
 
       frequencies.forEach((freq, i) => {
@@ -124,11 +156,9 @@ export default function BreathePage() {
       });
 
       oscRef.current = oscillators;
-
-      // fade in
       gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 2);
     } catch {
-      // Web Audio API not available — silent fallback
+      // Web Audio API not available
     }
   }
 
@@ -141,17 +171,9 @@ export default function BreathePage() {
         );
         setTimeout(() => {
           oscRef.current.forEach((osc) => {
-            try {
-              osc.stop();
-            } catch {
-              /* already stopped */
-            }
+            try { osc.stop(); } catch { /* already stopped */ }
           });
-          try {
-            audioRef.current?.close();
-          } catch {
-            /* already closed */
-          }
+          try { audioRef.current?.close(); } catch { /* already closed */ }
           audioRef.current = null;
           gainRef.current = null;
           oscRef.current = [];
@@ -169,6 +191,7 @@ export default function BreathePage() {
     setTimeLeft(duration);
     setTick(0);
     setBreathCount(0);
+    setGuidanceIndex(0);
     setState("breathing");
     prevPhaseRef.current = "inhale";
 
@@ -221,10 +244,23 @@ export default function BreathePage() {
   const circleScale =
     state === "breathing" ? getCircleScale(breathPhase, secondsInPhase) : 1;
 
+  // text font size scales with orb: 18px at 0.75 → 26px at 1.25
+  const textScale = state === "breathing" ? 18 + (circleScale - 0.75) * 16 : 20;
+
+  const backgrounds = isDark ? DARK_BACKGROUNDS : LIGHT_BACKGROUNDS;
   const bgGradient =
     state === "breathing"
-      ? PHASE_BACKGROUNDS[breathPhase]
-      : "linear-gradient(170deg, #0a0e1a 0%, #0d1828 40%, #121030 100%)";
+      ? backgrounds[breathPhase]
+      : isDark
+        ? "linear-gradient(170deg, #0a0e1a 0%, #0d1828 40%, #121030 100%)"
+        : "linear-gradient(170deg, #e8f4f8 0%, #ddedf5 40%, #e2e4f0 100%)";
+
+  // text colors adapt to theme
+  const textSecondary = isDark ? "text-white/60" : "text-muted";
+  const textDim = isDark ? "text-white/30" : "text-muted/40";
+
+  const pandaMood: "happy" | "thinking" =
+    breathPhase === "hold" ? "thinking" : "happy";
 
   return (
     <div
@@ -234,30 +270,25 @@ export default function BreathePage() {
         transition: "background 2s ease",
       }}
     >
-      {/* top section — mascot + encouragement */}
+      {/* top section — panda guidance */}
       <div className="pt-14 pb-4 flex flex-col items-center text-center px-6">
         <div
           className="transition-opacity duration-500"
-          style={{ opacity: state === "breathing" ? 0.7 : 1 }}
+          style={{ opacity: state === "breathing" ? 0.85 : 1 }}
         >
           <CoachMascot
-            size={state === "breathing" ? 40 : 52}
-            mood={state === "breathing" ? "happy" : "thinking"}
+            size={state === "breathing" ? 44 : 56}
+            mood={state === "breathing" ? pandaMood : "happy"}
             speaking={state === "breathing"}
           />
         </div>
-        <p className="text-white/60 text-sm mt-3 max-w-[260px] leading-relaxed">
+        <p
+          className={`${textSecondary} text-sm mt-3 max-w-[280px] leading-relaxed transition-opacity duration-300`}
+          style={{ opacity: phaseOpacity }}
+        >
           {state === "idle" && "take a moment. just breathe."}
-          {state === "breathing" && (
-            <span
-              className="transition-opacity duration-300"
-              style={{ opacity: phaseOpacity }}
-            >
-              {breathPhase === "inhale" && "fill your lungs slowly."}
-              {breathPhase === "hold" && "hold it right there."}
-              {breathPhase === "exhale" && "let everything go."}
-            </span>
-          )}
+          {state === "breathing" &&
+            PANDA_GUIDANCE[breathPhase][guidanceIndex]}
           {state === "done" && "nice work. you showed up for yourself."}
         </p>
       </div>
@@ -270,33 +301,49 @@ export default function BreathePage() {
           active={state === "breathing"}
         />
 
-        {/* overlaid text on orb */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        {/* overlaid text on orb — scales with the orb */}
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"
+          style={{
+            transform: state === "breathing" ? `scale(${circleScale * 0.85})` : "scale(1)",
+            transition: state === "breathing" ? "transform 1000ms ease-in-out" : "transform 300ms ease",
+          }}
+        >
           {state === "idle" && (
-            <span className="text-white/80 text-lg font-medium">breathe</span>
+            <span className={`${isDark ? "text-white/80" : "text-accent"} text-lg font-medium`}>
+              breathe
+            </span>
           )}
           {state === "breathing" && (
             <div className="text-center">
               <p
-                className="text-white text-2xl font-semibold transition-opacity duration-300"
-                style={{ opacity: phaseOpacity }}
+                className={`${isDark ? "text-white" : "text-white"} font-semibold transition-opacity duration-300`}
+                style={{
+                  opacity: phaseOpacity,
+                  fontSize: `${textScale}px`,
+                  transition: "opacity 300ms, font-size 1000ms ease-in-out",
+                }}
               >
                 {PHASE_LABELS[breathPhase]}
               </p>
-              <p className="text-white/40 text-sm font-mono mt-2">
+              <p
+                className={`${isDark ? "text-white/40" : "text-white/60"} text-sm font-mono mt-2`}
+              >
                 {formatTime(timeLeft)}
               </p>
             </div>
           )}
           {state === "done" && (
-            <span className="text-white/80 text-lg font-medium">done.</span>
+            <span className={`${isDark ? "text-white/80" : "text-accent"} text-lg font-medium`}>
+              done.
+            </span>
           )}
         </div>
       </div>
 
       {/* breath counter */}
       {state === "breathing" && breathCount > 0 && (
-        <p className="text-white/30 text-xs font-mono mb-2">
+        <p className={`${textDim} text-xs font-mono mb-2`}>
           {breathCount} breath{breathCount !== 1 ? "s" : ""}
         </p>
       )}
@@ -315,8 +362,12 @@ export default function BreathePage() {
                 }}
                 className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
                   selectedDuration === i
-                    ? "bg-white/15 text-white border border-white/30"
-                    : "text-white/40 border border-white/10"
+                    ? isDark
+                      ? "bg-white/15 text-white border border-white/30"
+                      : "bg-accent/15 text-accent border border-accent/30"
+                    : isDark
+                      ? "text-white/40 border border-white/10"
+                      : "text-muted border border-border"
                 }`}
               >
                 {d.label}
@@ -343,7 +394,11 @@ export default function BreathePage() {
         {state === "breathing" && (
           <button
             onClick={stopBreathing}
-            className="w-full py-4 rounded-2xl text-white/60 font-medium text-base border border-white/10 transition-colors hover:text-white/80 hover:border-white/20"
+            className={`w-full py-4 rounded-2xl font-medium text-base border transition-colors ${
+              isDark
+                ? "text-white/60 border-white/10 hover:text-white/80 hover:border-white/20"
+                : "text-muted border-border hover:text-foreground hover:border-accent/30"
+            }`}
           >
             stop
           </button>
@@ -369,7 +424,11 @@ export default function BreathePage() {
                 setTick(0);
                 setBreathCount(0);
               }}
-              className="w-full text-white/40 text-sm hover:text-white/60 transition-colors py-2"
+              className={`w-full text-sm py-2 transition-colors ${
+                isDark
+                  ? "text-white/40 hover:text-white/60"
+                  : "text-muted hover:text-foreground"
+              }`}
             >
               done
             </button>

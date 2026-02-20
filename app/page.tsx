@@ -101,7 +101,7 @@ export default function RootPage() {
                     fill="#EA4335"
                   />
                 </svg>
-                sign in with google
+                log in with google
               </button>
 
               {/* email */}
@@ -109,7 +109,7 @@ export default function RootPage() {
                 onClick={() => setMode("email")}
                 className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
               >
-                sign in with email
+                log in with email
               </button>
             </>
           )}
@@ -161,12 +161,12 @@ export default function RootPage() {
         {/* footer */}
         {mode === "buttons" && (
           <p className="mt-12 text-white/30 text-sm text-center">
-            don&apos;t have an account?{" "}
+            invitation only —{" "}
             <a
               href="mailto:axel@imout.club?subject=I want an invite to OUT"
               className="text-white/50 underline hover:text-white/70 transition-colors"
             >
-              get an invite
+              request access
             </a>
           </p>
         )}

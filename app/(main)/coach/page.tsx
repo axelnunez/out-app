@@ -66,10 +66,13 @@ export default function CoachPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const lastMessageIdRef = useRef<string | null>(null);
 
-  // load voice preference
+  // load voice preference — default ON
   useEffect(() => {
     const stored = localStorage.getItem("out-voice-output");
-    if (stored === "true") setVoiceEnabled(true);
+    // default to ON if no preference stored
+    if (stored === null || stored === "true") {
+      setVoiceEnabled(true);
+    }
   }, []);
 
   function toggleVoice() {

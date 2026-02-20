@@ -67,6 +67,7 @@ export default function MusicPage() {
   const [searching, setSearching] = useState(false);
   const [showSearch, setShowSearch] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   // load existing song + circle songs
@@ -114,6 +115,7 @@ export default function MusicPage() {
     }
 
     setSearching(true);
+    setSearchError(null);
 
     debounceRef.current = setTimeout(async () => {
       try {
@@ -121,12 +123,18 @@ export default function MusicPage() {
           `/api/spotify/search?q=${encodeURIComponent(value.trim())}`
         );
         const data = await res.json();
-        setResults(data.tracks || []);
+        if (data.error) {
+          setSearchError(data.error);
+          setResults([]);
+        } else {
+          setResults(data.tracks || []);
+        }
       } catch {
+        setSearchError("search failed — check your connection");
         setResults([]);
       }
       setSearching(false);
-    }, 300);
+    }, 400);
   }, []);
 
   async function selectTrack(track: Track) {
@@ -253,6 +261,10 @@ export default function MusicPage() {
                     </div>
                   ))}
                 </div>
+              )}
+
+              {searchError && !searching && (
+                <p className="mt-2 text-red text-xs px-1">{searchError}</p>
               )}
 
               {!searching && results.length > 0 && (
