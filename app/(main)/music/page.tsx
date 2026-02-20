@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
-import { Search, Music, X, Headphones, Zap, Moon, Brain } from "lucide-react";
+import { Search, Music, X, Headphones, Zap, Moon, Brain, RefreshCw } from "lucide-react";
 import { FadeIn } from "@/components/fade-in";
+import { EmptyStateIllustration } from "@/components/empty-state-illustration";
 
 type Track = {
   id: string;
@@ -264,7 +265,16 @@ export default function MusicPage() {
               )}
 
               {searchError && !searching && (
-                <p className="mt-2 text-red text-xs px-1">{searchError}</p>
+                <div className="mt-2 flex items-center gap-2 px-1">
+                  <p className="text-red text-xs flex-1">{searchError}</p>
+                  <button
+                    onClick={() => handleSearch(query)}
+                    className="text-accent text-xs font-medium flex items-center gap-1 hover:text-accent-light transition-colors"
+                  >
+                    <RefreshCw size={12} />
+                    retry
+                  </button>
+                </div>
               )}
 
               {!searching && results.length > 0 && (
@@ -322,9 +332,12 @@ export default function MusicPage() {
           <p className="text-foreground text-base font-medium mb-3">your circle</p>
 
           {circleSongs.length === 0 ? (
-            <p className="text-muted text-sm">
-              add people to your circle to see their songs
-            </p>
+            <div className="flex flex-col items-center py-6">
+              <EmptyStateIllustration type="headphones" size={64} />
+              <p className="text-muted text-sm mt-3">
+                add people to your circle to see their songs
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
               {circleSongs.map((member, i) => (

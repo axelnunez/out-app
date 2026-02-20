@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase";
 import { Ring } from "@/components/ring";
 import { CoachMascot } from "@/components/coach-mascot";
 import { FadeIn } from "@/components/fade-in";
+import { EmptyStateIllustration } from "@/components/empty-state-illustration";
 
 type Range = "7" | "30" | "90" | "all";
 
@@ -320,10 +321,11 @@ export default function JourneyPage() {
         <FadeIn delay={150}>
           <div className="mt-section-gap">
             <div
-              className="bg-card rounded-card p-card-padding text-center py-12"
+              className="bg-card rounded-card p-card-padding text-center py-12 flex flex-col items-center"
               style={{ boxShadow: "var(--color-card-shadow)" }}
             >
-              <p className="text-foreground text-base font-medium mb-2">
+              <EmptyStateIllustration type="seedling" size={80} />
+              <p className="text-foreground text-base font-medium mb-2 mt-4">
                 your journey starts here
               </p>
               <p className="text-muted text-sm">

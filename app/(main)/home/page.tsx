@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase";
 import { Ring } from "@/components/ring";
 import { CoachMascot } from "@/components/coach-mascot";
 import { FadeIn } from "@/components/fade-in";
+import { Confetti } from "@/components/confetti";
 
 const MOODS = [
   { emoji: "😣", label: "struggling", value: 1 },
@@ -87,6 +88,7 @@ export default function HomePage() {
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationMsg] = useState(getCelebrationMessage);
   const [milestoneMsg, setMilestoneMsg] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
 
   const [checkIn, setCheckIn] = useState<CheckIn>({
     mood: null,
@@ -171,6 +173,7 @@ export default function HomePage() {
 
   async function handleSave() {
     setSaving(true);
+    setSaveError(false);
     try {
       const res = await fetch("/api/check-in", {
         method: "POST",
@@ -206,7 +209,7 @@ export default function HomePage() {
         setTimeout(() => setMilestoneMsg(null), 5000);
       }
     } catch {
-      // silent fail
+      setSaveError(true);
     }
     setSaving(false);
   }
@@ -232,7 +235,8 @@ export default function HomePage() {
   // ── Post check-in celebration ──
   if (showCelebration) {
     return (
-      <div className="p-section-gap flex flex-col items-center justify-center min-h-[70vh]">
+      <div className="p-section-gap flex flex-col items-center justify-center min-h-[70vh] relative">
+        <Confetti trigger={showCelebration} />
         <FadeIn delay={0}>
           <div className="bg-card rounded-card p-8 w-full" style={{ boxShadow: "var(--color-card-shadow)" }}>
             <div className="flex flex-col items-center text-center space-y-6">
@@ -247,7 +251,7 @@ export default function HomePage() {
                 </div>
               </Ring>
 
-              <CoachMascot size={56} mood="happy" speaking />
+              <CoachMascot size={56} mood="proud" celebrating speaking />
 
               <div className="space-y-2">
                 <h2 className="text-lg font-semibold text-foreground">checked in.</h2>
@@ -638,6 +642,19 @@ export default function HomePage() {
         </button>
       </FadeIn>
 
+      {/* ── Save error retry ── */}
+      {saveError && (
+        <div className="mt-2 flex items-center justify-center gap-2">
+          <p className="text-red text-sm">check-in didn&apos;t save.</p>
+          <button
+            onClick={handleSave}
+            className="text-accent text-sm font-medium hover:text-accent-light transition-colors"
+          >
+            retry
+          </button>
+        </div>
+      )}
+
       {/* ── Completion feedback ── */}
       <div className="mt-2 h-5">
         {habitsComplete === 3 && !saved && (
@@ -652,35 +669,14 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* ── Music link card ── */}
-      <FadeIn delay={250}>
-        <Link
-          href="/music"
-          className="mt-4 bg-card rounded-card p-card-padding flex items-center gap-3 transition-colors hover:bg-border/50 block"
-          style={{ boxShadow: "var(--color-card-shadow)" }}
-        >
-          <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
-            <Music size={18} className="text-accent" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-foreground text-sm font-medium">your song today</p>
-            <p className="text-muted text-xs">music for your mood</p>
-          </div>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-muted"
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </Link>
-      </FadeIn>
+      {/* ── Music FAB ── */}
+      <Link
+        href="/music"
+        className="fixed bottom-28 right-5 z-30 w-14 h-14 rounded-full bg-accent flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+        style={{ boxShadow: "0 4px 20px rgba(0,136,170,0.35)" }}
+      >
+        <Music size={22} className="text-white" />
+      </Link>
 
       {/* ── Milestone toast ── */}
       {milestoneMsg && (

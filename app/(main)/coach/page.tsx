@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowUp, Check, X, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, Check, X, Mic, MicOff, Volume2, VolumeX, RefreshCw } from "lucide-react";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 import { useTTS } from "@/hooks/use-tts";
 import { createClient } from "@/lib/supabase";
@@ -53,6 +53,7 @@ export default function CoachPage() {
   const [limitReached, setLimitReached] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failedMsgId, setFailedMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const {
@@ -171,6 +172,7 @@ export default function CoachPage() {
     setMessages((prev) => [...prev, tempUserMsg]);
 
     setErrorMsg(null);
+    setFailedMsgId(null);
 
     try {
       const res = await fetch("/api/coach", {
@@ -189,6 +191,7 @@ export default function CoachPage() {
 
       if (data.error) {
         setErrorMsg("something went wrong. try again.");
+        setFailedMsgId(tempUserMsg.id);
         setSending(false);
         return;
       }
@@ -203,7 +206,8 @@ export default function CoachPage() {
         setMessages((prev) => [...prev, assistantMsg]);
       }
     } catch {
-      setErrorMsg("something went wrong. try again.");
+      setErrorMsg("message didn\u2019t send.");
+      setFailedMsgId(tempUserMsg.id);
     }
 
     setSending(false);
@@ -414,10 +418,28 @@ export default function CoachPage() {
           </div>
         ))}
 
-        {/* error message */}
+        {/* error message with retry */}
         {errorMsg && (
-          <div className="text-center py-2">
+          <div className="text-center py-2 flex items-center justify-center gap-2">
             <p className="text-red text-sm">{errorMsg}</p>
+            {failedMsgId && (
+              <button
+                onClick={() => {
+                  const failed = messages.find((m) => m.id === failedMsgId);
+                  if (failed) {
+                    // remove the failed message and resend
+                    setMessages((prev) => prev.filter((m) => m.id !== failedMsgId));
+                    setErrorMsg(null);
+                    setFailedMsgId(null);
+                    handleSend(failed.content);
+                  }
+                }}
+                className="text-accent text-sm font-medium flex items-center gap-1 hover:text-accent-light transition-colors"
+              >
+                <RefreshCw size={12} />
+                retry
+              </button>
+            )}
           </div>
         )}
 

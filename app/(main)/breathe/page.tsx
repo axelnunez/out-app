@@ -74,18 +74,36 @@ const PANDA_GUIDANCE: Record<BreathPhase, string[]> = {
   ],
 };
 
-// light mode backgrounds
-const LIGHT_BACKGROUNDS: Record<BreathPhase, string> = {
-  inhale: "linear-gradient(170deg, #e8f4f8 0%, #d0ebf5 40%, #e0e8f5 100%)",
-  hold: "linear-gradient(170deg, #e0edf5 0%, #d5e0f0 40%, #ddd8ef 100%)",
-  exhale: "linear-gradient(170deg, #e5f0f5 0%, #d8e6f0 40%, #dfe0ee 100%)",
+// light mode backgrounds with animated gradients
+const LIGHT_BACKGROUNDS: Record<BreathPhase, { background: string; animation: string }> = {
+  inhale: {
+    background: "linear-gradient(170deg, #e8f4f8 0%, #d0ebf5 25%, #b8e0f0 50%, #d0ebf5 75%, #e0e8f5 100%)",
+    animation: "breatheInhaleLight 4s ease-in-out forwards",
+  },
+  hold: {
+    background: "linear-gradient(170deg, #e0edf5 0%, #d5e0f0 25%, #cdd0eb 50%, #d5e0f0 75%, #ddd8ef 100%)",
+    animation: "breatheHoldLight 4s ease-in-out infinite",
+  },
+  exhale: {
+    background: "linear-gradient(170deg, #e5f0f5 0%, #d8e6f0 25%, #d0dceb 50%, #d8e6f0 75%, #dfe0ee 100%)",
+    animation: "breatheExhaleLight 6s ease-in-out forwards",
+  },
 };
 
-// dark mode backgrounds
-const DARK_BACKGROUNDS: Record<BreathPhase, string> = {
-  inhale: "linear-gradient(170deg, #0a0e1a 0%, #0d1b2a 40%, #1a1040 100%)",
-  hold: "linear-gradient(170deg, #0d1025 0%, #151a3a 40%, #1a0e30 100%)",
-  exhale: "linear-gradient(170deg, #080c18 0%, #0e1428 40%, #121030 100%)",
+// dark mode backgrounds with animated gradients
+const DARK_BACKGROUNDS: Record<BreathPhase, { background: string; animation: string }> = {
+  inhale: {
+    background: "linear-gradient(170deg, #0a0e1a 0%, #0d1b2a 25%, #10203a 50%, #0d1b2a 75%, #1a1040 100%)",
+    animation: "breatheInhaleDark 4s ease-in-out forwards",
+  },
+  hold: {
+    background: "linear-gradient(170deg, #0d1025 0%, #151a3a 25%, #1a1845 50%, #151a3a 75%, #1a0e30 100%)",
+    animation: "breatheHoldDark 4s ease-in-out infinite",
+  },
+  exhale: {
+    background: "linear-gradient(170deg, #080c18 0%, #0e1428 25%, #101835 50%, #0e1428 75%, #121030 100%)",
+    animation: "breatheExhaleDark 6s ease-in-out forwards",
+  },
 };
 
 export default function BreathePage() {
@@ -248,25 +266,30 @@ export default function BreathePage() {
   const textScale = state === "breathing" ? 18 + (circleScale - 0.75) * 16 : 20;
 
   const backgrounds = isDark ? DARK_BACKGROUNDS : LIGHT_BACKGROUNDS;
-  const bgGradient =
+  const bgStyle =
     state === "breathing"
       ? backgrounds[breathPhase]
-      : isDark
-        ? "linear-gradient(170deg, #0a0e1a 0%, #0d1828 40%, #121030 100%)"
-        : "linear-gradient(170deg, #e8f4f8 0%, #ddedf5 40%, #e2e4f0 100%)";
+      : {
+          background: isDark
+            ? "linear-gradient(170deg, #0a0e1a 0%, #0d1828 40%, #121030 100%)"
+            : "linear-gradient(170deg, #e8f4f8 0%, #ddedf5 40%, #e2e4f0 100%)",
+          animation: "none",
+        };
 
   // text colors adapt to theme
   const textSecondary = isDark ? "text-white/60" : "text-muted";
   const textDim = isDark ? "text-white/30" : "text-muted/40";
 
-  const pandaMood: "happy" | "thinking" =
-    breathPhase === "hold" ? "thinking" : "happy";
+  const pandaMood: "happy" | "thinking" | "calm" =
+    breathPhase === "hold" ? "thinking" : breathPhase === "exhale" ? "calm" : "happy";
 
   return (
     <div
       className="fixed inset-0 z-40 flex flex-col items-center overflow-hidden"
       style={{
-        background: bgGradient,
+        background: bgStyle.background,
+        backgroundSize: "200% 200%",
+        animation: bgStyle.animation,
         transition: "background 2s ease",
       }}
     >

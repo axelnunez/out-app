@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import {
-  Lock,
   Heart,
   Music,
   CheckCircle2,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { FadeIn } from "@/components/fade-in";
+import { EmptyStateIllustration } from "@/components/empty-state-illustration";
 
 type CircleMember = {
   id: string;
@@ -147,8 +147,8 @@ export default function BrotherhoodPage() {
   if (streak < 5) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center px-8 text-center">
-        <Lock size={48} className="text-muted mb-6" />
-        <h1 className="text-2xl font-bold text-foreground mb-3">unlock crew</h1>
+        <EmptyStateIllustration type="locked" size={80} />
+        <h1 className="text-2xl font-bold text-foreground mb-3 mt-4">unlock crew</h1>
         <p className="text-muted text-base mb-8">
           complete 5 check-ins to join the crew.
         </p>
@@ -181,9 +181,12 @@ export default function BrotherhoodPage() {
           <p className="text-foreground text-base font-medium mb-3">your circle</p>
 
           {members.length === 0 ? (
-            <p className="text-muted text-sm">
-              add people to your circle in settings
-            </p>
+            <div className="flex flex-col items-center py-6">
+              <EmptyStateIllustration type="empty-circle" size={64} />
+              <p className="text-muted text-sm mt-3">
+                add people to your circle in settings
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
               {members.map((member) => (
@@ -309,9 +312,12 @@ export default function BrotherhoodPage() {
           <p className="text-foreground text-base font-medium mb-3">recent</p>
 
           {activities.length === 0 ? (
-            <p className="text-muted text-sm">
-              no activity from your circle yet today
-            </p>
+            <div className="flex flex-col items-center py-6">
+              <EmptyStateIllustration type="wave" size={64} />
+              <p className="text-muted text-sm mt-3">
+                no activity from your circle yet today
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
               {activities.map((activity, i) => (

@@ -4,9 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { subscribeToPush } from "@/lib/push-notifications";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Trash2, ArrowLeft, Moon as MoonIcon, Utensils, Dumbbell } from "lucide-react";
 
-const TOTAL_STEPS = 8;
+const TOTAL_STEPS = 9;
 
 const MOODS = [
   { emoji: "😣", label: "struggling", value: 1 },
@@ -39,8 +39,8 @@ export default function OnboardingPage() {
   // step transition
   const goTo = useCallback(
     (next: number) => {
-      // if user is already authenticated, skip step 7 (auth step)
-      const target = next === 7 && alreadyAuthed ? 8 : next;
+      // if user is already authenticated, skip step 8 (auth step)
+      const target = next === 8 && alreadyAuthed ? 9 : next;
       setFade(false);
       setTimeout(() => {
         setStep(target);
@@ -49,6 +49,16 @@ export default function OnboardingPage() {
     },
     [alreadyAuthed]
   );
+
+  function goBack() {
+    if (step > 2) {
+      setFade(false);
+      setTimeout(() => {
+        setStep(step - 1);
+        setFade(true);
+      }, 200);
+    }
+  }
 
   // check if user is already authenticated (came from root page sign-in)
   useEffect(() => {
@@ -169,17 +179,27 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen bg-[#0D1117] flex flex-col">
-      {/* progress dots */}
+      {/* progress dots + back button */}
       {step > 1 && (
-        <div className="flex justify-center gap-2 pt-12 px-8">
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-            <div
-              key={i}
-              className={`w-2 h-2 rounded-full transition-colors ${
-                i + 1 <= step ? "bg-white" : "bg-white/20"
-              }`}
-            />
-          ))}
+        <div className="relative flex items-center justify-center pt-12 px-8">
+          {step > 2 && (
+            <button
+              onClick={goBack}
+              className="absolute left-6 text-white/50 hover:text-white/80 transition-colors"
+            >
+              <ArrowLeft size={20} />
+            </button>
+          )}
+          <div className="flex gap-2">
+            {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+              <div
+                key={i}
+                className={`w-2 h-2 rounded-full transition-colors ${
+                  i + 1 <= step ? "bg-white" : "bg-white/20"
+                }`}
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -267,8 +287,57 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* step 5: inner circle */}
+        {/* step 5: pillar philosophy */}
         {step === 5 && (
+          <div className="w-full max-w-sm text-center">
+            <h2 className="text-white text-2xl mb-3">
+              the three pillars
+            </h2>
+            <p className="text-white/50 text-sm mb-10 leading-relaxed max-w-[280px] mx-auto">
+              everything starts here. master these three daily habits and everything else follows.
+            </p>
+
+            <div className="space-y-4 mb-10">
+              <div className="bg-white/10 rounded-card p-4 flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <MoonIcon size={20} className="text-white/80" />
+                </div>
+                <div className="text-left">
+                  <p className="text-white font-medium">sleep</p>
+                  <p className="text-white/40 text-xs">rest is the foundation.</p>
+                </div>
+              </div>
+              <div className="bg-white/10 rounded-card p-4 flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <Utensils size={20} className="text-white/80" />
+                </div>
+                <div className="text-left">
+                  <p className="text-white font-medium">eat real</p>
+                  <p className="text-white/40 text-xs">fuel your body right.</p>
+                </div>
+              </div>
+              <div className="bg-white/10 rounded-card p-4 flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <Dumbbell size={20} className="text-white/80" />
+                </div>
+                <div className="text-left">
+                  <p className="text-white font-medium">move</p>
+                  <p className="text-white/40 text-xs">your body was built for motion.</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => goTo(6)}
+              className="w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
+            >
+              got it
+            </button>
+          </div>
+        )}
+
+        {/* step 6: inner circle */}
+        {step === 6 && (
           <div className="w-full max-w-sm">
             <h2 className="text-white text-2xl mb-2 text-center">
               who are your people?
@@ -329,7 +398,7 @@ export default function OnboardingPage() {
             )}
 
             <button
-              onClick={() => circleValid && goTo(6)}
+              onClick={() => circleValid && goTo(7)}
               disabled={!circleValid}
               className="mt-8 w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -338,8 +407,8 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* step 6: check-in time */}
-        {step === 6 && (
+        {/* step 7: check-in time */}
+        {step === 7 && (
           <div className="w-full max-w-sm text-center">
             <h2 className="text-white text-2xl mb-8">
               when should we check in?
@@ -354,7 +423,7 @@ export default function OnboardingPage() {
               onClick={() => {
                 // request notification permission after setting check-in time
                 subscribeToPush().catch(() => {});
-                goTo(7);
+                goTo(8);
               }}
               className="mt-10 w-full bg-accent text-white text-base font-medium py-4 rounded-btn transition-colors hover:bg-accent-light"
             >
@@ -363,8 +432,8 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* step 7: auth (skipped if user already signed in from root page) */}
-        {step === 7 && (
+        {/* step 8: auth (skipped if user already signed in from root page) */}
+        {step === 8 && (
           <div className="w-full max-w-sm text-center">
             <h2 className="text-white text-2xl mb-8">save your progress</h2>
 
@@ -421,7 +490,7 @@ export default function OnboardingPage() {
             </div>
 
             <button
-              onClick={() => goTo(8)}
+              onClick={() => goTo(9)}
               className="mt-6 text-white/40 hover:text-white/60 text-sm transition-colors"
             >
               skip for now
@@ -429,8 +498,8 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* step 8: you're in */}
-        {step === 8 && (
+        {/* step 9: you're in */}
+        {step === 9 && (
           <div className="w-full max-w-sm text-center">
             {studentDetected ? (
               <>
