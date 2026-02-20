@@ -27,7 +27,7 @@ export default function RootPage() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: "https://app.imout.club/auth/callback",
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
   }
@@ -39,7 +39,7 @@ export default function RootPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: "https://app.imout.club/auth/callback",
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
