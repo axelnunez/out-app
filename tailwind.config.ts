@@ -6,24 +6,36 @@ const config: Config = {
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+  darkMode: "class",
   theme: {
     extend: {
       colors: {
+        // semantic tokens (CSS variable driven, auto light/dark)
+        background: "var(--color-bg)",
+        card: "var(--color-card)",
+        foreground: "var(--color-text)",
+        accent: "var(--color-accent)",
+        "accent-light": "var(--color-accent-light)",
+        muted: "var(--color-muted)",
+        border: "var(--color-border)",
+        green: "var(--color-green)",
+        red: "var(--color-red)",
+        orange: "var(--color-orange)",
+        // legacy aliases (keep so nothing breaks mid-migration)
         navy: "#001F3F",
-        blue: "#0081CC",
-        "light-gray": "#F5F5F5",
-        gray: "#6B7280",
-        green: "#22C55E",
-        red: "#EF4444",
-        amber: "#F59E0B",
+        blue: "var(--color-accent)",
+        "light-gray": "var(--color-bg)",
+        gray: "var(--color-muted)",
+        amber: "var(--color-orange)",
       },
       borderRadius: {
-        card: "12px",
-        btn: "8px",
-        pill: "999px",
+        card: "18px",
+        btn: "14px",
+        pill: "20px",
       },
       fontFamily: {
-        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
+        mono: ["var(--font-fira)", "monospace"],
       },
       spacing: {
         "card-padding": "16px",

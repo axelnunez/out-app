@@ -1,21 +1,25 @@
-export const APP_NAME = "out-app";
+export const APP_NAME = "out";
 
 export const COLORS = {
-  navy: "#001F3F",
-  blue: "#0081CC",
-  white: "#FFFFFF",
-  lightGray: "#F5F5F5",
-  gray: "#6B7280",
-  green: "#22C55E",
-  red: "#EF4444",
-  amber: "#F59E0B",
+  bg: "#F5F5F0",
+  card: "#FFFFFF",
+  text: "#1A1A1A",
+  accent: "#0088AA",
+  accentLight: "#00AACC",
+  muted: "#8A8A8A",
+  border: "#E8E8E4",
+  green: "#2D8B4E",
+  red: "#C43C3C",
+  orange: "#D4760A",
 } as const;
 
 export const ROUTES = {
   home: "/home",
-  music: "/music",
+  breathe: "/breathe",
   coach: "/coach",
-  brotherhood: "/brotherhood",
-  journey: "/journey",
+  crew: "/brotherhood",
+  stats: "/journey",
+  music: "/music",
+  settings: "/settings",
   onboarding: "/onboarding",
 } as const;

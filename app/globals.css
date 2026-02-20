@@ -2,53 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============ LIGHT MODE (default) ============ */
 :root {
-  --background: #ffffff;
-  --foreground: #001F3F;
+  --color-bg: #F5F5F0;
+  --color-card: #FFFFFF;
+  --color-text: #1A1A1A;
+  --color-accent: #0088AA;
+  --color-accent-light: #00AACC;
+  --color-accent-bg: #E6F4F8;
+  --color-muted: #8A8A8A;
+  --color-border: #E8E8E4;
+  --color-green: #2D8B4E;
+  --color-green-bg: #E8F5EC;
+  --color-red: #C43C3C;
+  --color-red-bg: #FFEBEE;
+  --color-orange: #D4760A;
+  --color-orange-bg: #FFF3E0;
+  --color-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  --color-nav-bg: rgba(255, 255, 255, 0.92);
+}
+
+/* ============ DARK MODE ============ */
+.dark {
+  --color-bg: #0D1117;
+  --color-card: #161B22;
+  --color-text: #E6E6E6;
+  --color-accent: #00AACC;
+  --color-accent-light: #00CCEE;
+  --color-accent-bg: rgba(0, 170, 204, 0.09);
+  --color-muted: #6B7280;
+  --color-border: #21262D;
+  --color-green: #3FB068;
+  --color-green-bg: rgba(63, 176, 104, 0.09);
+  --color-red: #F87171;
+  --color-red-bg: rgba(248, 113, 113, 0.09);
+  --color-orange: #FBBF24;
+  --color-orange-bg: rgba(251, 191, 36, 0.09);
+  --color-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  --color-nav-bg: rgba(13, 17, 23, 0.92);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
+  color: var(--color-text);
+  background: var(--color-bg);
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
-/* skeleton loading screens */
+/* ============ UTILITIES ============ */
+.glass {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ============ ANIMATIONS ============ */
+
+/* skeleton loading */
 @keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-bg) 50%, var(--color-border) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease infinite;
   border-radius: 8px;
 }
 
-/* typing indicator */
-@keyframes typing-bounce {
-  0%, 60%, 100% {
-    transform: translateY(0);
-    opacity: 0.4;
-  }
-  30% {
-    transform: translateY(-4px);
-    opacity: 1;
-  }
+/* typing indicator dots */
+@keyframes typingDot {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
 }
 
 .typing-dot {
-  animation: typing-bounce 1.4s ease infinite;
+  animation: typingDot 1.2s ease infinite;
 }
 
-.typing-dot:nth-child(2) {
-  animation-delay: 0.2s;
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* fade in up (page entry) */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.typing-dot:nth-child(3) {
-  animation-delay: 0.4s;
+/* habit checkbox pop */
+@keyframes habitPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* progress ring entry */
+@keyframes ringProgress {
+  from { stroke-dashoffset: var(--ring-circumference); }
+  to { stroke-dashoffset: var(--ring-offset); }
 }
