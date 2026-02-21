@@ -34,8 +34,8 @@ const config: Config = {
         pill: "20px",
       },
       fontFamily: {
-        sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
-        mono: ["var(--font-fira)", "monospace"],
+        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        mono: ["monospace"],
       },
       spacing: {
         "card-padding": "16px",

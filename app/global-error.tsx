@@ -12,7 +12,7 @@ export default function GlobalError({
         style={{
           backgroundColor: "#0D1117",
           color: "#E6E6E6",
-          fontFamily: "system-ui, -apple-system, sans-serif",
+          fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
