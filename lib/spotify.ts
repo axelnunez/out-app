@@ -53,6 +53,59 @@ export async function searchTracks(
   query: string,
   limit = 10
 ): Promise<SpotifyTrack[]> {
+  try {
+    const tracks = await searchSpotify(query, limit);
+    if (tracks.length > 0) return tracks;
+  } catch (err) {
+    console.error("spotify search failed, using itunes:", err);
+  }
+  return searchItunes(query, limit);
+}
+
+// Apple's public search API: no key or subscription needed
+async function searchItunes(
+  query: string,
+  limit: number
+): Promise<SpotifyTrack[]> {
+  const params = new URLSearchParams({
+    term: query,
+    entity: "song",
+    limit: String(limit),
+  });
+
+  const res = await fetch(`https://itunes.apple.com/search?${params.toString()}`);
+  if (!res.ok) {
+    console.error("itunes search error:", res.status);
+    return [];
+  }
+
+  const data = await res.json();
+
+  return (data.results || []).map(
+    (track: {
+      trackId: number;
+      trackName: string;
+      artistName: string;
+      collectionName?: string;
+      artworkUrl100?: string;
+      previewUrl?: string;
+      trackViewUrl?: string;
+    }) => ({
+      id: `itunes:${track.trackId}`,
+      title: track.trackName,
+      artist: track.artistName,
+      album: track.collectionName || "",
+      album_art_url: (track.artworkUrl100 || "").replace("100x100", "300x300"),
+      preview_url: track.previewUrl || null,
+      spotify_url: track.trackViewUrl || "",
+    })
+  );
+}
+
+async function searchSpotify(
+  query: string,
+  limit: number
+): Promise<SpotifyTrack[]> {
   const token = await getSpotifyToken();
 
   const params = new URLSearchParams({
