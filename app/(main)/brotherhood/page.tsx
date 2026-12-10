@@ -50,6 +50,12 @@ function MoodIcon({ trend }: { trend: string }) {
   return <Minus size={14} className="text-muted" />;
 }
 
+const TREND_LABELS: Record<CircleMember["mood_trend"], string> = {
+  up: "mood trending up",
+  down: "mood trending down",
+  stable: "mood steady",
+};
+
 export default function BrotherhoodPage() {
   const [loading, setLoading] = useState(true);
   const [streak, setStreak] = useState(0);
@@ -214,6 +220,16 @@ export default function BrotherhoodPage() {
                           </span>
                           <MoodIcon trend={member.mood_trend} />
                         </div>
+                        <p className="text-muted text-xs mt-0.5 truncate">
+                          {member.has_checked_in_today
+                            ? `checked in today · ${TREND_LABELS[member.mood_trend]}`
+                            : "no check-in yet today"}
+                        </p>
+                        {member.today_song && (
+                          <p className="text-muted text-xs truncate">
+                            ♪ {member.today_song.title}, {member.today_song.artist}
+                          </p>
+                        )}
                       </div>
 
                       {/* today's song thumbnail */}
