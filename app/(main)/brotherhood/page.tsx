@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { FadeIn } from "@/components/fade-in";
+import { Ring } from "@/components/ring";
 import { EmptyStateIllustration } from "@/components/empty-state-illustration";
 
 type CircleMember = {
@@ -175,11 +176,57 @@ export default function BrotherhoodPage() {
     );
   }
 
+  const joinedMembers = members.filter((m) => m.joined);
+  const crewRings = [
+    {
+      label: "checked in",
+      count: joinedMembers.filter((m) => m.has_checked_in_today).length,
+      color: "var(--color-green)",
+    },
+    {
+      label: "mood up",
+      count: joinedMembers.filter((m) => m.mood_trend === "up").length,
+      color: "var(--color-accent)",
+    },
+    {
+      label: "songs shared",
+      count: joinedMembers.filter((m) => m.today_song).length,
+      color: "var(--color-orange)",
+    },
+  ];
+
   return (
     <div className="p-section-gap pb-8">
       <FadeIn delay={0}>
         <h1 className="text-2xl font-bold text-foreground">crew</h1>
       </FadeIn>
+
+      {/* circle today */}
+      {joinedMembers.length > 0 && (
+        <FadeIn delay={25}>
+          <div className="mt-section-gap grid grid-cols-3 gap-3">
+            {crewRings.map((ring) => (
+              <div
+                key={ring.label}
+                className="bg-card rounded-card p-3 flex flex-col items-center"
+                style={{ boxShadow: "var(--color-card-shadow)" }}
+              >
+                <Ring
+                  value={(ring.count / joinedMembers.length) * 100}
+                  size={56}
+                  strokeWidth={4}
+                  color={ring.color}
+                >
+                  <span className="text-sm font-bold text-foreground font-mono">
+                    {ring.count}/{joinedMembers.length}
+                  </span>
+                </Ring>
+                <p className="text-muted text-[10px] mt-2">{ring.label}</p>
+              </div>
+            ))}
+          </div>
+        </FadeIn>
+      )}
 
       {/* your circle */}
       <FadeIn delay={50}>
