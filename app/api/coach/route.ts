@@ -130,14 +130,19 @@ export async function POST(request: NextRequest) {
     const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 300,
+      model: "claude-sonnet-5-5",
+      max_tokens: 1500,
       system: `${COACH_SYSTEM_PROMPT}\n\n--- CURRENT USER CONTEXT ---\n${userContext}`,
       messages: claudeMessages,
     });
 
+    const textBlock = response.content.find((block) => block.type === "text");
     const assistantContent =
-      response.content[0].type === "text" ? response.content[0].text : "";
+      textBlock && textBlock.type === "text" ? textBlock.text : "";
+
+    if (!assistantContent) {
+      throw new Error(`coach returned no text (stop_reason: ${response.stop_reason})`);
+    }
 
     // save both messages to DB
     await admin.from("messages").insert([
