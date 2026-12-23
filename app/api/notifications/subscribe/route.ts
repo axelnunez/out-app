@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { validatePushSubscription } from "@/lib/push-server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,11 +14,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
 
-    const { subscription } = await request.json();
+    const { subscription: raw } = await request.json();
 
+    const subscription = validatePushSubscription(raw);
     if (!subscription) {
       return NextResponse.json(
-        { error: "subscription required" },
+        { error: "valid push subscription required" },
         { status: 400 }
       );
     }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { sendPushToUser } from "@/lib/push-server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,8 +26,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (existing) {
-      // update existing check-in
-      const { data, error } = await supabase
+      // update existing check-in (server-side write; clients can't write
+      // check_ins directly, see migration 00008)
+      const { data, error } = await admin
         .from("check_ins")
         .update({
           mood: body.mood,
@@ -39,6 +41,7 @@ export async function POST(request: NextRequest) {
           move_duration: body.move_duration,
         })
         .eq("id", existing.id)
+        .eq("user_id", user.id)
         .select()
         .single();
 
@@ -49,8 +52,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ check_in: data, updated: true });
     }
 
-    // insert new check-in
-    const { data, error } = await supabase
+    // insert new check-in — date is always today, set server-side
+    const { data, error } = await admin
       .from("check_ins")
       .insert({
         user_id: user.id,
@@ -156,7 +159,8 @@ async function checkCircleInactivity(
     .from("inner_circle")
     .select("member_name, circle_member_id")
     .eq("user_id", userId)
-    .not("circle_member_id", "is", null);
+    .not("circle_member_id", "is", null)
+    .eq("status", "active");
 
   if (!circle || circle.length === 0) return;
 
@@ -181,22 +185,11 @@ async function checkCircleInactivity(
 
     if (daysSince >= 3) {
       // send push notification to current user about inactive member
-      // use internal API to send push
       try {
-        const origin =
-          process.env.NEXT_PUBLIC_APP_URL ||
-          process.env.APP_URL ||
-          "https://imout.club";
-
-        await fetch(`${origin}/api/notifications/send`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: userId,
-            title: "check on your circle",
-            body: `${member.member_name} hasn't checked in for ${daysSince} days.`,
-            url: "/brotherhood",
-          }),
+        await sendPushToUser(userId, {
+          title: "check on your circle",
+          body: `${member.member_name} hasn't checked in for ${daysSince} days.`,
+          url: "/brotherhood",
         });
       } catch {
         // ignore — best effort

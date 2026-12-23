@@ -17,30 +17,30 @@ export async function POST(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
+    // only signed-in users can complete onboarding (and use up an invite)
+    if (!user) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    }
+
     const admin = createAdminClient();
 
-    // resolve invite
+    // resolve invite: claim it in one conditional update so the same code
+    // can't be used twice by concurrent requests
     let invitedBy: string | null = null;
-    if (invite_code) {
-      const { data: invite } = await admin
+    if (typeof invite_code === "string" && invite_code.trim()) {
+      const { data: claimed } = await admin
         .from("invite_codes")
-        .select("id, created_by, status")
-        .eq("code", invite_code)
-        .single();
+        .update({
+          status: "used",
+          used_by: user.id,
+          used_at: new Date().toISOString(),
+        })
+        .eq("code", invite_code.trim().toLowerCase())
+        .eq("status", "unused")
+        .select("created_by")
+        .maybeSingle();
 
-      if (invite && invite.status === "unused") {
-        invitedBy = invite.created_by;
-
-        // mark invite as used
-        await admin
-          .from("invite_codes")
-          .update({
-            status: "used",
-            used_by: user?.id || null,
-            used_at: new Date().toISOString(),
-          })
-          .eq("id", invite.id);
-      }
+      invitedBy = claimed?.created_by ?? null;
     }
 
     // create user row

@@ -30,7 +30,9 @@ export async function GET() {
     }
 
     const memberIds = circle
-      .filter((m) => m.circle_member_id)
+      // only members who accepted (status "active") — circle_member_id alone
+      // isn't proof the other person agreed to share
+      .filter((m) => m.circle_member_id && m.status === "active")
       .map((m) => m.circle_member_id as string);
 
     // batch: today's check-ins, last 3 days moods, today's songs

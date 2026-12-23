@@ -14,7 +14,9 @@ export async function POST(request: NextRequest) {
     const { data: invite, error } = await supabase
       .from("invite_codes")
       .select("id, code, status, created_by")
-      .ilike("code", code.trim())
+      // exact match: codes are lowercase [a-z0-9] (lib/utils nanoid); ilike
+      // would treat % and _ in the input as wildcards
+      .eq("code", code.trim().toLowerCase())
       .single();
 
     if (error || !invite) {
