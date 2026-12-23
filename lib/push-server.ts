@@ -26,6 +26,64 @@ export function safeNotificationPath(url: unknown): string {
   return url;
 }
 
+// Browser push services. The server POSTs to a subscription's endpoint, so
+// accepting any URL would let a user make the server call arbitrary hosts.
+const PUSH_HOSTS = [
+  "fcm.googleapis.com", // Chrome, Edge, Android
+  "updates.push.services.mozilla.com", // Firefox
+];
+const PUSH_HOST_SUFFIXES = [
+  ".push.apple.com", // Safari (web.push.apple.com)
+  ".notify.windows.com", // legacy Edge
+];
+
+export type PushSubscriptionJSON = {
+  endpoint: string;
+  expirationTime?: number | null;
+  keys: { p256dh: string; auth: string };
+};
+
+// Returns a clean copy of a valid subscription, or null.
+export function validatePushSubscription(
+  sub: unknown
+): PushSubscriptionJSON | null {
+  if (!sub || typeof sub !== "object") return null;
+  const { endpoint, expirationTime, keys } = sub as Record<string, unknown>;
+  if (typeof endpoint !== "string" || endpoint.length > 2048) return null;
+
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.port !== "" || url.username || url.password) {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  const allowed =
+    PUSH_HOSTS.includes(host) ||
+    PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+  if (!allowed) return null;
+
+  const k = keys as Record<string, unknown> | undefined;
+  if (
+    !k ||
+    typeof k.p256dh !== "string" ||
+    typeof k.auth !== "string" ||
+    k.p256dh.length > 256 ||
+    k.auth.length > 256
+  ) {
+    return null;
+  }
+
+  return {
+    endpoint,
+    expirationTime: typeof expirationTime === "number" ? expirationTime : null,
+    keys: { p256dh: k.p256dh, auth: k.auth },
+  };
+}
+
 export type PushResult =
   | { success: true }
   | { success: false; reason: "not_configured" | "no_subscription" | "push_failed" };
@@ -43,13 +101,16 @@ export async function sendPushToUser(
     .eq("id", userId)
     .single();
 
-  if (!userData?.push_subscription) {
+  // re-check stored subscriptions too: rows saved before validation existed
+  // could point anywhere
+  const subscription = validatePushSubscription(userData?.push_subscription);
+  if (!subscription) {
     return { success: false, reason: "no_subscription" };
   }
 
   try {
     await webpush.sendNotification(
-      userData.push_subscription,
+      subscription,
       JSON.stringify({
         title: payload.title || "out",
         body: payload.body,

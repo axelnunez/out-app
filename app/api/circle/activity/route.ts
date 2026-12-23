@@ -19,7 +19,7 @@ export async function GET() {
     // get circle member IDs
     const { data: circle } = await admin
       .from("inner_circle")
-      .select("member_name, circle_member_id")
+      .select("member_name, circle_member_id, status")
       .eq("user_id", user.id);
 
     if (!circle || circle.length === 0) {
@@ -27,7 +27,9 @@ export async function GET() {
     }
 
     const memberIds = circle
-      .filter((m) => m.circle_member_id)
+      // only members who accepted (status "active") — circle_member_id alone
+      // isn't proof the other person agreed to share
+      .filter((m) => m.circle_member_id && m.status === "active")
       .map((m) => m.circle_member_id as string);
 
     const nameMap: Record<string, string> = {};
