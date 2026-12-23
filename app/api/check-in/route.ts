@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { sendPushToUser } from "@/lib/push-server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -181,22 +182,11 @@ async function checkCircleInactivity(
 
     if (daysSince >= 3) {
       // send push notification to current user about inactive member
-      // use internal API to send push
       try {
-        const origin =
-          process.env.NEXT_PUBLIC_APP_URL ||
-          process.env.APP_URL ||
-          "https://imout.club";
-
-        await fetch(`${origin}/api/notifications/send`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: userId,
-            title: "check on your circle",
-            body: `${member.member_name} hasn't checked in for ${daysSince} days.`,
-            url: "/brotherhood",
-          }),
+        await sendPushToUser(userId, {
+          title: "check on your circle",
+          body: `${member.member_name} hasn't checked in for ${daysSince} days.`,
+          url: "/brotherhood",
         });
       } catch {
         // ignore — best effort
